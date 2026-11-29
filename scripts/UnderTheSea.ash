@@ -2412,6 +2412,9 @@ string DropsItems;
                 string conditional;
                 conditional += if_equip($item[bat wings]);
 
+                if (my_buffedstat($stat[mysticality]) < 350)
+                    use($item[scroll of sea smarts]);
+
                 use_familiar("exp");
                 tempEquipment("moxie, hot damage, cold damage, spooky damage, sleaze damage, stench damage, -hp, -equip tiny yam cannon,sea",
                     "Mer-kin scholar mask, Mer-kin scholar tailpiece," + bathysphere($item[toy cupid bow]) + conditional);
