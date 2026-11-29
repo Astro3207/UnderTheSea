@@ -439,9 +439,6 @@ string DropsItems;
             adv1($location[The Caliginous Abyss]);
         }
 
-        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
-            caliginous("cheap");
-
         // Club em next week monster follow-up
         if (total_turns_played() >= to_int(get_property("clubEmNextWeekMonsterTurn")) + 8
             && get_property("clubEmNextWeekMonster") != "") {
@@ -1003,6 +1000,8 @@ string DropsItems;
         mood("itdrop");
         useMapIfAvailable();
         adv($location[mer-kin library]);
+        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+            caliginous("cheap");
     }
 
     void getMissingCorralItems(){
@@ -2168,6 +2167,8 @@ string DropsItems;
             schoolTurns += 1;
             put_closet(item_amount($item[mer-kin hallpass]),
                 $item[mer-kin hallpass]);
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+                caliginous("cheap");
             if ((available_amount($item[Mer-kin facecowl]) > 0 && available_amount($item[Mer-kin waistrope]) > 0))
                 break;
         }
@@ -2245,6 +2246,8 @@ string DropsItems;
                 zoneStall("the scholar outfit pieces", $item[Mer-kin hallpass],
                     $location[mer-kin elementary school], schoolTurns, 20);
                 adv($location[mer-kin elementary school]);
+                if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+                    caliginous("cheap");
                 schoolTurns += 1;
             }
         }
@@ -2360,6 +2363,9 @@ string DropsItems;
                     }
                 }
             }
+
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+                caliginous("cheap");
 
             // Skate park war cleanup
             while (get_property("skateParkStatus") == "war")
