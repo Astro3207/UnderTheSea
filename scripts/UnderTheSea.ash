@@ -899,32 +899,30 @@ string DropsItems;
             use_familiar("itdrop");
             if (my_familiar() == $familiar[red-nosed snapper])
                 cli_execute("snapper horror");
-            if (highShiny() && to_int(get_property("momSeaMonkeeProgress")) < 36){
-                while (to_int(get_property("momSeaMonkeeProgress")) < 40){
-                    if (get_property("lassoTrainingCount").to_int() >= 20 && get_property("seahorseName") == "")
-                        return;
-                    if (doSword())
-                        use_familiar($familiar[sword of s words]);
-                    else 
-                        use_familiar("itdrop");
-                    if (have_effect($effect[jelly combed]) == 0 && pullSequence($item[comb jelly])) {
-                        use($item[comb jelly]);
-                    }
-                    if (available_amount($item[sea leather]) > 0 && available_amount($item[sea cowboy hat]) == 0)
-                        create($item[sea cowboy hat]);
-                    string conditional;
-                    if (!contains_text(get_property("banishedMonsters"), "school of many"))
-                        conditional += "monodent of the sea,";
-                    if (to_int(get_property("lassoTrainingCount")) < 20 && available_amount($item[sea cowboy hat]) > 0)
-                        conditional += "sea cowboy hat,";
-                    if (have_effect($effect[driving waterproofly]) == 0){
-                        pullSequence($item[elf guard scuba tank]);
-                        conditional += "elf guard scuba tank,";
-                    }
-                    tempEquipment("item drop,sea,-equip peridot", "shark jumper,scale-mail underwear,black glass," + conditional + bathysphere($item[toy cupid bow]));
-                    mood("itdrop");
-                    adv($location[The Caliginous Abyss]);
+            while (highShiny() && to_int(get_property("momSeaMonkeeProgress")) < 40){
+                if (get_property("lassoTrainingCount").to_int() >= 20 && get_property("seahorseName") == "")
+                    return;
+                if (doSword())
+                    use_familiar($familiar[sword of s words]);
+                else 
+                    use_familiar("itdrop");
+                if (have_effect($effect[jelly combed]) == 0 && pullSequence($item[comb jelly])) {
+                    use($item[comb jelly]);
                 }
+                if (available_amount($item[sea leather]) > 0 && available_amount($item[sea cowboy hat]) == 0)
+                    create($item[sea cowboy hat]);
+                string conditional;
+                if (!contains_text(get_property("banishedMonsters"), "school of many"))
+                    conditional += "monodent of the sea,";
+                if (to_int(get_property("lassoTrainingCount")) < 20 && available_amount($item[sea cowboy hat]) > 0)
+                    conditional += "sea cowboy hat,";
+                if (have_effect($effect[driving waterproofly]) == 0){
+                    pullSequence($item[elf guard scuba tank]);
+                    conditional += "elf guard scuba tank,";
+                }
+                tempEquipment("item drop,sea,-equip peridot", "shark jumper,scale-mail underwear,black glass," + conditional + bathysphere($item[toy cupid bow]));
+                mood("itdrop");
+                adv($location[The Caliginous Abyss]);
             }
         }
         if (to_int(get_property("momSeaMonkeeProgress")) < 24 && str == "cyberrealm"){
@@ -1000,7 +998,7 @@ string DropsItems;
         mood("itdrop");
         useMapIfAvailable();
         adv($location[mer-kin library]);
-        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
             caliginous("cheap");
     }
 
@@ -2167,7 +2165,7 @@ string DropsItems;
             schoolTurns += 1;
             put_closet(item_amount($item[mer-kin hallpass]),
                 $item[mer-kin hallpass]);
-            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
                 caliginous("cheap");
             if ((available_amount($item[Mer-kin facecowl]) > 0 && available_amount($item[Mer-kin waistrope]) > 0))
                 break;
@@ -2246,7 +2244,7 @@ string DropsItems;
                 zoneStall("the scholar outfit pieces", $item[Mer-kin hallpass],
                     $location[mer-kin elementary school], schoolTurns, 20);
                 adv($location[mer-kin elementary school]);
-                if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+                if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
                     caliginous("cheap");
                 schoolTurns += 1;
             }
@@ -2364,7 +2362,7 @@ string DropsItems;
                 }
             }
 
-            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) > 32)
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
                 caliginous("cheap");
 
             // Skate park war cleanup
