@@ -724,7 +724,7 @@ string DropsItems;
             if (estimated_ascension_seed_possibilities( ) == 1 && get_property("dreadScroll7") == "0"){
   //              for x from 1 to 6
     //                set_property("raveCombo"+x,"");
-                string [string] seedProps = ascension_seed_properties(possible_ascension_seeds( )[0]);
+                string [string] seedProps = ascension_seed_properties();
                 foreach str in seedProps{
                     set_property(str, seedProps[str]);
                     if (str == "merkinCatalogChoices")
@@ -1700,7 +1700,7 @@ string DropsItems;
                     conditional += "spring shoes,";
                 mood("itdrop");
                 mood("-combat");
-                tempEquipment("item drop, sea",conditional + delay());
+                tempEquipment("item drop, sea",conditional + delay() + bathysphere($item[toy cupid bow]));
             } else {
                 // Dressed for the Refrain only in the iteration that equipped the Acorndion.
                 if (get_property("_utsAcornOutpost") == "dressed")
