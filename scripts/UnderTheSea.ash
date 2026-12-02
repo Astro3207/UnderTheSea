@@ -980,9 +980,10 @@ string DropsItems;
             conditional += cloakeEquip($location[mer-kin library]);
         } else if (highShiny()){
             cli_execute("acquire waterlogged scroll of healing, sea gel");
-            if (item_amount($item[mer-kin healscroll]) == 0 && YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ) - reservedPulls())
+            if (item_amount($item[mer-kin healscroll]) == 0 && YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ) - reservedPulls()){
+                abort("stop hunting when unneessary");
                 use_familiar("itdrop");
-            else if (item_amount($item[ink bladder]) < 1){
+            } else if (item_amount($item[ink bladder]) < 1){
                 use_familiar($familiar[sword of s words]);
             } else {
                 conditional += inkBladderGetup();

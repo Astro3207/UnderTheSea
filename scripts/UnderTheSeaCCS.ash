@@ -98,8 +98,8 @@ void free_run_any(string ptext, boolean banish) {
     }
 
     foreach freecombat in $items[glob of Blank-Out,peppermint parasol, anchor bomb,
-        stuffed yam stinkbomb, handful of split pea soup,
-        mer-kin pinkslip, ink bladder] {
+        handful of split pea soup,
+        mer-kin pinkslip, ink bladder,stuffed yam stinkbomb] {
         if (item_amount(freecombat) == 0) continue;
         if (freecombat == $item[ink bladder] && highShiny()) continue;
         if (!banish && $items[anchor bomb, stuffed yam stinkbomb,
@@ -987,8 +987,8 @@ void main(int round, monster mob, string page_text) {
                     }
                 }
             }
-            // Kill path from here on -- the safe spot for a Feel Nostalgic
-            // charge on the monitor's cheatsheet table.
+            if (my_familiar() == $familiar[peace turkey] && last_monster() != $monster[some fish])
+                throw_item($item[ink bladder]);
             if (current_round() > 0)
                 feelNostalgic(last_monster(), page_text);
             if (bcz_gaze_ready() && get_property("NCtoC") != "true") {
@@ -1000,8 +1000,6 @@ void main(int round, monster mob, string page_text) {
                 }
             }
             free_kill(page_text, true);
-            if (my_familiar() == $familiar[peace turkey] && last_monster() != $monster[some fish])
-                throw_item($item[ink bladder]);
             cleanUp();
             break;
 
