@@ -514,10 +514,15 @@ string DropsItems;
         // gating on the counter skips the retry for exactly the account that
         // holds a duplicate and is short a prop. A spent booth just declines.
         if (!sheriffOutfit() && item_amount($item[Clan VIP Lounge key]) > 0){
-            visit_url("showclan.php?whichclan=90485&action=joinclan&confirm=on");
-            foreach it in $items[sheriff pistol, sheriff moustache, sheriff badge]
-                if (available_amount(it) == 0 && loungeHas("photobooth.gif") && !cli_execute("photobooth item " + it))
-                    print("Couldn't borrow the " + it + " from the photo booth.", "red");
+            int clan = get_clan_id( );
+            try {
+                visit_url("showclan.php?whichclan=90485&action=joinclan&confirm=on");
+                foreach it in $items[sheriff pistol, sheriff moustache, sheriff badge]
+                    if (available_amount(it) == 0 && loungeHas("photobooth.gif") && !cli_execute("photobooth item " + it))
+                        print("Couldn't borrow the " + it + " from the photo booth.", "red");
+            } finally {
+                visit_url("showclan.php?whichclan="+clan+"&action=joinclan&confirm=on");
+            }
         }
         // The props only buy three free kills, so a run without them is a run
         // three turns longer. Every site that would dress them checks for them.
@@ -674,7 +679,7 @@ string DropsItems;
 
             step("initialization: storage pulls");
             // Storage pulls for sea gear
-            foreach it in $items[mer-kin sneakmask, sea lasso, shark jumper,ten-leaf clover,large box,
+            foreach it in $items[mer-kin sneakmask, sea lasso, shark jumper,
                 scale-mail underwear, Congressional Medal of Insanity,Flash Liquidizer Ultra Dousing Accessory] {
                 if (available_amount(it) == 0 && !pulledToday(it)) {
                     if (it == $item[Flash Liquidizer Ultra Dousing Accessory] && (available_amount($item[closed-circuit pay phone]) == 0 || highShiny()))
@@ -689,10 +694,33 @@ string DropsItems;
                     take_storage(1, it);
                 }
             }
-            if (available_amount($item[large box]) > 0)
-                create($item[blessed large box]);
-            if (available_amount($item[blessed large box]) > 0)
-                use($item[blessed large box]);
+            step("initialization: seed cracking");
+            if (estimated_ascension_seed_possibilities( ) != 1){
+                if (estimated_ascension_seed_possibilities( ) == 0)
+                    abort("Possible ascension seeds is 0, something has gone wrong");
+                if (have_item($item[intriguing puzzle box])){
+                    pullSequence($item[intriguing puzzle box]);
+                    use($item[intriguing puzzle box]);
+                } else {
+                    foreach it in $items[ten-leaf clover, large box] {
+                        if (available_amount(it) == 0 && !pulledToday(it)) {
+                            pullSequence(it);
+                        }
+                    }
+                }
+                if (available_amount($item[large box]) > 0)
+                    create($item[blessed large box]);
+                if (available_amount($item[blessed large box]) > 0)
+                    use($item[blessed large box]);
+            }
+            if (estimated_ascension_seed_possibilities( ) == 1 && get_property("dreadScroll7") == "0"){
+                // ascension_seed_properties() is slow (~5s), so call it once and read all eight from the map.
+                string [string] seedProps = ascension_seed_properties(possible_ascension_seeds( )[0]);
+                for x from 1 to 8{
+                    set_property("dreadScroll" + x, seedProps["dreadScroll" + x]);
+                }
+            } else if (estimated_ascension_seed_possibilities( ) > 1 && have_item($item[intriguing puzzle box]))
+                abort("Intriguing puzzle box handling has failed. Let FS know and randomly click around in puzzle box");
         }
         // Asdon martin refuel with soda bread only after prism break
         if (get_workshed() == $item[Asdon Martin keyfob (on ring)] && !highShiny()
@@ -1560,7 +1588,7 @@ string DropsItems;
                     string conditional;
                     if (total_turns_played( ) >= to_int(get_property("_lastFitzsimmonsHatch")) + 20){
                         use_familiar("-combat");
-                        tempEquipment("-combat,sea", bathysphere($item[toy cupid bow]));
+                        tempEquipment("-combat,sea, -equip peridot of peril", bathysphere($item[toy cupid bow]));
                         mood("-combat");
                         if (NCForceEstimate() > 4)
                             NCforce();
@@ -1593,7 +1621,7 @@ string DropsItems;
                             if (available_amount($item[Fourth of May Cosplay Saber]) > 0){
                                 conditional += saberEquip($location[The Wreck of the Edgar Fitzsimmons]);
                             } else {
-                                mood("superitdrop");
+                                mood("itdrop");
                             }
                             tempEquipment("item drop,sea", conditional + bathysphere($item[toy cupid bow]));
                         }
@@ -2270,11 +2298,6 @@ string DropsItems;
                 visit_url("sea_skatepark.php?action=state2buff1");
             }
 
-            if (available_amount($item[mer-kin prayerbeads]) < 3 && (lowShiny() || pulls_remaining() == 0)){
-                while (YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ))
-                    farmPrayerbeads();
-            }
-
             // Healscroll pull
             if (item_amount($item[mer-kin healscroll]) == 0)
                 pullSequence($item[mer-kin healscroll]);
@@ -2307,7 +2330,7 @@ string DropsItems;
                         }
                     }
                 }
-                if (available_amount($item[mer-kin prayerbeads]) < 3 && pulledToday($item[mer-kin prayerbeads]))
+                if (available_amount($item[mer-kin prayerbeads]) < 3)
                     pullSequence($item[mer-kin prayerbeads]);
 
                 // Equip as many prayerbeads as available, pull healing items for gaps
@@ -2318,6 +2341,9 @@ string DropsItems;
                 string conditional;
                 conditional += if_equip($item[bat wings]);
 
+                if (my_buffedstat($stat[mysticality]) < 350)
+                    use($item[scroll of sea smarts]);
+
                 use_familiar("exp");
                 tempEquipment("moxie, hot damage, cold damage, spooky damage, sleaze damage, stench damage, -hp, -equip tiny yam cannon,sea",
                     "Mer-kin scholar mask, Mer-kin scholar tailpiece," + bathysphere($item[toy cupid bow]) + conditional);
@@ -2327,18 +2353,15 @@ string DropsItems;
                     equip($slot[acc2], $item[mer-kin prayerbeads]);
                     equip($slot[acc3], $item[mer-kin prayerbeads]);
                 } else {
-                    if (available_amount($item[mer-kin prayerbeads]) >= 2){
+                    if (available_amount($item[mer-kin prayerbeads]) >= 2)
                         equip($slot[acc2], $item[mer-kin prayerbeads]);
-                        if (item_amount($item[New Age healing crystal]) == 0 && !pulledToday($item[New Age healing crystal]))
-                            pullSequence($item[New Age healing crystal]);
-                        else if (item_amount($item[soggy used band-aid]) == 0 && !pulledToday($item[soggy used band-aid]))
-                            pullSequence($item[soggy used band-aid]);
-                    } else {
-                        if (item_amount($item[New Age healing crystal]) == 0 && !pulledToday($item[New Age healing crystal]))
-                            pullSequence($item[New Age healing crystal]);
-                        if (item_amount($item[soggy used band-aid]) == 0 && !pulledToday($item[soggy used band-aid]))
-                            pullSequence($item[soggy used band-aid]);
-                    }
+                    // Pull a backup heal only when the heals on hand can't cover this bead count.
+                    // They are last in yogHealing()'s order, so otherwise the fight never reaches them.
+                    int healsNeeded = YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])];
+                    if (YogHealingsOwned() < healsNeeded && item_amount($item[New Age healing crystal]) == 0 && !pulledToday($item[New Age healing crystal]))
+                        pullSequence($item[New Age healing crystal]);
+                    if (YogHealingsOwned() < healsNeeded && item_amount($item[soggy used band-aid]) == 0 && !pulledToday($item[soggy used band-aid]))
+                        pullSequence($item[soggy used band-aid]);
                 }
                 if (!YogHPCheck()){
                     // Farming the Outpost can move this: the Mer-kin healer
