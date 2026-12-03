@@ -2745,9 +2745,11 @@ string DropsItems;
         4: $location[Madness Reef]
     };
 
-    // Tops HP up to full and MP up to a kill's worth before a walk fight; aborts when either stays short.
+    // Tops HP up to one Cannelloni Cocoon's 1000, or 570 without it, and MP up to a kill's worth before a
+    // walk fight; aborts when either stays short.
     void rundownHeal() {
-        if (my_hp() < my_maxhp() && !restore_hp(my_maxhp()) && my_hp() < my_maxhp() * 3 / 4)
+        int hpGoal = min(my_maxhp(), have_skill($skill[Cannelloni Cocoon]) ? 1000 : 570);
+        if (my_hp() < hpGoal && !restore_hp(hpGoal) && my_hp() < hpGoal * 3 / 4)
             abort("Couldn't heal up before the next fight. Heal up and re-run UnderTheSea postloop.");
         if (my_mp() < fightMP() && !restore_mp(fightMP()) && my_mp() < fightMP() / 3)
             abort("Couldn't restore MP before the next fight. Restore MP and re-run UnderTheSea postloop.");
