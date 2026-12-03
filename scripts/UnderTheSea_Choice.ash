@@ -106,7 +106,7 @@ void main(int whichchoice, string page) {
                     run_choice(3);
                 }
             } else {
-                int [int] healer = {0:3, 1:1, 2:2}; stashboxCheck(healer);
+                int [int] healer = {0:3, 1:2, 2:1}; stashboxCheck(healer);
             }
             break;  // healer:   3→1→2
 
