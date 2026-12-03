@@ -978,8 +978,8 @@ void main(int round, monster mob, string page_text) {
                     use_skill($skill[Back-Up to your Last Enemy]);
                     if (get_property("NCtoC") != "true")
                         use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
-                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
-                    use_skill($skill[Club 'Em Across the Battlefield]);
+                    if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
+                        use_skill($skill[Club 'Em Across the Battlefield]);
                     if (free_monster(last_monster())) {
                         cleanUp();
                     } else {
@@ -991,7 +991,7 @@ void main(int round, monster mob, string page_text) {
                 throw_item($item[ink bladder]);
             if (current_round() > 0)
                 feelNostalgic(last_monster(), page_text);
-            if (bcz_gaze_ready() && get_property("NCtoC") != "true") {
+            if (bcz_gaze_ready()) {
                 use_skill($skill[Sea *dent: Talk to Some Fish]);
                 if (to_monster(get_property("lastEncounter")) != $monster[none] && item_amount($item[mer-kin cheatsheet]) < 10)
                     use_skill($skill[BCZ: Refracted Gaze]);
