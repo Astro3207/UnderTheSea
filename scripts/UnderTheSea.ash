@@ -2669,7 +2669,7 @@ string DropsItems;
         adv1($location[The Brinier Deepers]);
         // A wanderer can spend the turn without spending the Lucky!; one
         // more visit collects The Haggling. At 0 Fishy it costs 2 turns.
-        if (have_effect($effect[Fishy]) == 0
+        if (have_effect($effect[Fishy]) == 0 && get_property("_lastCombatLost") != "true"
             && have_effect($effect[Lucky!]) > 0 && my_adventures() > 1)
             adv1($location[The Brinier Deepers]);
         boolean fishy = have_effect($effect[Fishy]) > 0;
@@ -2736,40 +2736,12 @@ string DropsItems;
         return have_effect($effect[beaten up]) == 0;
     }
 
-    // Lost fights this rundown has taken, and the pearl zones it lost them in.
-    int rundownLosses;
-    boolean [location] rundownLostIn;
-
-    // After a lost fight the walk heals and goes on, leaving the zone it lost in. It ends when
-    // Beaten Up won't clear, HP won't restore, constructs are already free, or three fights are lost.
-    boolean rundownFightLost(int spent, location zone) {
+    // Aborts the script after a lost fight.
+    void rundownFightLost() {
         if (get_property("_lastCombatLost") != "true")
-            return false;
+            return;
         set_property("_lastCombatLost", "false");
-        rundownLosses += 1;
-        if (zone != $location[none])
-            rundownLostIn[zone] = true;
-        if (!contains_text(get_property("banishedPhyla"), "construct")) {
-            print("A fight was lost after " + spent + " fights, but constructs are free.", "blue");
-            boolean cured = cureBeatenUp();
-            return true;
-        }
-        if (!cureBeatenUp()) {
-            print("Could not cure Beaten Up after the lost fight.", "red");
-            reportRundownStalled("a fight was lost", spent);
-            return true;
-        }
-        if (rundownLosses >= 3) {
-            reportRundownStalled("three fights were lost", spent);
-            return true;
-        }
-        if (!restore_hp(my_maxhp())) {
-            reportRundownStalled("HP couldn't be restored after a loss", spent);
-            return true;
-        }
-        print("Lost a fight after " + spent + " fights" + (zone == $location[none] ? "" : " in " + zone)
-            + "; healed, and the walk goes on.", "blue");
-        return false;
+        abort("Oops, we lost a fight. Heal up and re-run UnderTheSea postloop.");
     }
 
     void screechRundown() {
@@ -2788,8 +2760,6 @@ string DropsItems;
             abort("uts_postLoopRunOutEagleBanish: couldn't take out the Patriotic Eagle.");
         set_property("_utsPearlFarm", "true");
         set_property("_lastCombatLost", "false");
-        rundownLosses = 0;
-        clear(rundownLostIn);
         int spent;
         // The CCS sets _utsScreechReady from each eagle fight's skill dropdown.
         // screechCombats misses eagle chatter, so it only times the fallback try.
@@ -2814,8 +2784,9 @@ string DropsItems;
                 boolean campFought = adv1($location[The Smut Orc Logging Camp]);
                 set_property("_utsScreechReaim", "false");
                 spent += 1;
-                if (rundownFightLost(spent, $location[none]))
-                    break;
+                // A screech that landed before the loss already did the job.
+                if (contains_text(get_property("banishedPhyla"), "construct"))
+                    rundownFightLost();
                 // banishedPhyla is the ground truth. The recorded cast only
                 // explains a banish that did not move, so it is read second.
                 if (!contains_text(get_property("banishedPhyla"), "construct")) {
@@ -2853,36 +2824,33 @@ string DropsItems;
             }
             if (my_adventures() == 0 && !drinkPilsner())
                 abort("uts_postLoopRunOutEagleBanish: out of adventures and couldn't drink an astral pilsner within your own liver.");
-            if (current == $location[none] || get_property(pearlClaimed[current]) == "true"
-                || rundownLostIn contains current) {
+            if (current == $location[none] || get_property(pearlClaimed[current]) == "true") {
                 current = $location[none];
                 foreach loc in pearlZoneRes {
-                    if (get_property(pearlClaimed[loc]) != "true" && can_adventure(loc)
-                        && !(rundownLostIn contains loc)) {
+                    if (get_property(pearlClaimed[loc]) != "true" && can_adventure(loc)) {
                         current = loc;
                         break;
                     }
                 }
                 if (current == $location[none]) {
-                    reportRundownStalled(rundownLosses > 0
-                        ? "no open pearl zone left that hasn't beaten you, with today's pearl unclaimed"
-                        : "no open pearl zone with today's pearl unclaimed", spent);
+                    reportRundownStalled("no open pearl zone with today's pearl unclaimed", spent);
                     break;
                 }
                 pearlZonePrep(current);
             }
             if (have_effect($effect[Fishy]) == 0 && !cloverFishy(current)) {
+                rundownFightLost();
                 reportRundownStalled("out of Fishy, so no pearl zone is reachable", spent);
                 break;
             }
+            rundownFightLost();
             // The Lucky! trip can spend the last adventures; back to the pilsner step.
             if (my_adventures() == 0)
                 continue;
             pearlResCheck(current);
             boolean zoneFought = adv1(current);
             spent += 1;
-            if (rundownFightLost(spent, current))
-                break;
+            rundownFightLost();
         }
         } finally {
             set_property("_utsPearlFarm", "false");
