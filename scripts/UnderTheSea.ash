@@ -2736,18 +2736,40 @@ string DropsItems;
         return have_effect($effect[beaten up]) == 0;
     }
 
-    // Ends the walk after a lost fight so the rest of the postloop still runs.
-    boolean rundownFightLost(int spent) {
+    // Lost fights this rundown has taken, and the pearl zones it lost them in.
+    int rundownLosses;
+    boolean [location] rundownLostIn;
+
+    // After a lost fight the walk heals and goes on, leaving the zone it lost in. It ends when
+    // Beaten Up won't clear, HP won't restore, constructs are already free, or three fights are lost.
+    boolean rundownFightLost(int spent, location zone) {
         if (get_property("_lastCombatLost") != "true")
             return false;
         set_property("_lastCombatLost", "false");
-        if (!cureBeatenUp())
-            print("Could not cure Beaten Up after the lost fight.", "red");
-        if (contains_text(get_property("banishedPhyla"), "construct"))
-            reportRundownStalled("a fight was lost", spent);
-        else
+        rundownLosses += 1;
+        if (zone != $location[none])
+            rundownLostIn[zone] = true;
+        if (!contains_text(get_property("banishedPhyla"), "construct")) {
             print("A fight was lost after " + spent + " fights, but constructs are free.", "blue");
-        return true;
+            boolean cured = cureBeatenUp();
+            return true;
+        }
+        if (!cureBeatenUp()) {
+            print("Could not cure Beaten Up after the lost fight.", "red");
+            reportRundownStalled("a fight was lost", spent);
+            return true;
+        }
+        if (rundownLosses >= 3) {
+            reportRundownStalled("three fights were lost", spent);
+            return true;
+        }
+        if (!restore_hp(my_maxhp())) {
+            reportRundownStalled("HP couldn't be restored after a loss", spent);
+            return true;
+        }
+        print("Lost a fight after " + spent + " fights" + (zone == $location[none] ? "" : " in " + zone)
+            + "; healed, and the walk goes on.", "blue");
+        return false;
     }
 
     void screechRundown() {
@@ -2766,6 +2788,8 @@ string DropsItems;
             abort("uts_postLoopRunOutEagleBanish: couldn't take out the Patriotic Eagle.");
         set_property("_utsPearlFarm", "true");
         set_property("_lastCombatLost", "false");
+        rundownLosses = 0;
+        clear(rundownLostIn);
         int spent;
         // The CCS sets _utsScreechReady from each eagle fight's skill dropdown.
         // screechCombats misses eagle chatter, so it only times the fallback try.
@@ -2790,7 +2814,7 @@ string DropsItems;
                 boolean campFought = adv1($location[The Smut Orc Logging Camp]);
                 set_property("_utsScreechReaim", "false");
                 spent += 1;
-                if (rundownFightLost(spent))
+                if (rundownFightLost(spent, $location[none]))
                     break;
                 // banishedPhyla is the ground truth. The recorded cast only
                 // explains a banish that did not move, so it is read second.
@@ -2829,16 +2853,20 @@ string DropsItems;
             }
             if (my_adventures() == 0 && !drinkPilsner())
                 abort("uts_postLoopRunOutEagleBanish: out of adventures and couldn't drink an astral pilsner within your own liver.");
-            if (current == $location[none] || get_property(pearlClaimed[current]) == "true") {
+            if (current == $location[none] || get_property(pearlClaimed[current]) == "true"
+                || rundownLostIn contains current) {
                 current = $location[none];
                 foreach loc in pearlZoneRes {
-                    if (get_property(pearlClaimed[loc]) != "true" && can_adventure(loc)) {
+                    if (get_property(pearlClaimed[loc]) != "true" && can_adventure(loc)
+                        && !(rundownLostIn contains loc)) {
                         current = loc;
                         break;
                     }
                 }
                 if (current == $location[none]) {
-                    reportRundownStalled("no open pearl zone with today's pearl unclaimed", spent);
+                    reportRundownStalled(rundownLosses > 0
+                        ? "no open pearl zone left that hasn't beaten you, with today's pearl unclaimed"
+                        : "no open pearl zone with today's pearl unclaimed", spent);
                     break;
                 }
                 pearlZonePrep(current);
@@ -2853,7 +2881,7 @@ string DropsItems;
             pearlResCheck(current);
             boolean zoneFought = adv1(current);
             spent += 1;
-            if (rundownFightLost(spent))
+            if (rundownFightLost(spent, current))
                 break;
         }
         } finally {
