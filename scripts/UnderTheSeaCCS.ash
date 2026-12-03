@@ -138,8 +138,6 @@ void mcTwistMobHit(string ptext) {
 
 // BCZ refracted gaze helper — checks stat threshold before casting
 boolean bcz_gaze_ready() {
-    if (get_property("NCtoC") == "true")
-        return false;
     return (my_basestat($stat[submysticality]) - 40000) > BCZcost("RefractedGazeCasts");
 }
 
@@ -914,8 +912,7 @@ void main(int round, monster mob, string page_text) {
                 // Club 'Em Across the Battlefield is 5/day and does nothing
                 // once a noncombat has already been forced into a combat.
                 if (have_equipped($item[legendary seal-clubbing club])
-                    && to_int(get_property("_clubEmBattlefieldUsed")) < 5
-                    && get_property("NCtoC") != "true")
+                    && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
                     use_skill($skill[Club 'Em Across the Battlefield]);
                 cleanUp();
             }
@@ -956,7 +953,7 @@ void main(int round, monster mob, string page_text) {
         case $location[Mer-kin Elementary School]:
             if (free_monster(last_monster())) {
                 use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
-                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5 && get_property("NCtoC") != "true"){
+                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5){
                     use_skill($skill[Club 'Em Across the Battlefield]);
                 } else {
                     cleanUp();
@@ -976,8 +973,7 @@ void main(int round, monster mob, string page_text) {
                     && to_int(get_property("_backUpUses")) < 11
                     && have_equipped($item[backup camera])) {
                     use_skill($skill[Back-Up to your Last Enemy]);
-                    if (get_property("NCtoC") != "true")
-                        use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
+                    use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
                     if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
                         use_skill($skill[Club 'Em Across the Battlefield]);
                     if (free_monster(last_monster())) {
@@ -995,7 +991,7 @@ void main(int round, monster mob, string page_text) {
                 use_skill($skill[Sea *dent: Talk to Some Fish]);
                 if (to_monster(get_property("lastEncounter")) != $monster[none] && item_amount($item[mer-kin cheatsheet]) < 10)
                     use_skill($skill[BCZ: Refracted Gaze]);
-                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5 && get_property("NCtoC") != "true"){
+                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5){
                     use_skill($skill[Club 'Em Across the Battlefield]);
                 }
             }
