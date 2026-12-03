@@ -2140,7 +2140,8 @@ string DropsItems;
                 set_property("choiceAdventure1589","1&victim=839");
                 if (have_skill($skill[Double-Fisted Skull Smashing]))
                     conditional += "monodent of the sea,";
-            }
+            } else
+                conditional += "monodent of the sea,";
             if (!highShiny()){
                 if (baseballPlayers() < 9 || !contains_text(get_property("baseballTeam"),"838"))
                     conditional += if_equip($item[baseball diamond]);
