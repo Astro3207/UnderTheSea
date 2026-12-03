@@ -24,6 +24,7 @@ A run that needs a clover from the hermit also needs `autoSatisfyWithCoinmasters
 | `UnderTheSea` | Runs the full loop. |
 | `UnderTheSea sim` | Prints which IOTMs, skills, familiars and pulls you have. Spends nothing. |
 | `UnderTheSea postloop` | Runs only the postloop steps, each gated by its own preference. |
+| `UnderTheSea -keepfam` | Locks in the current familar, making this a 100% famililar run. Some basic checks are done to make sure the familiar doesn't attack, else we can't defeat Yog-Urt. |
 
 Preferences, set once in the gCLI; all default to off:
 
