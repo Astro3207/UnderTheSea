@@ -1037,7 +1037,7 @@ void main(int round, monster mob, string page_text) {
                     && have_equipped($item[backup camera])) {
                     use_skill($skill[Back-Up to your Last Enemy]);
                     use_skill($skill[BCZ: Refracted Gaze]);
-                } else if (item_amount($item[mer-kin healscroll]) == 0){
+                } else if (item_amount($item[mer-kin healscroll]) == 0 && YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ) - reservedPulls()){
                     if (bcz_gaze_ready() && last_monster() != $monster[Mer-kin researcher])
                         use_skill($skill[BCZ: Refracted Gaze]);
                     free_kill(page_text, true);
