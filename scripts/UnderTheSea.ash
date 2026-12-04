@@ -2768,7 +2768,7 @@ string DropsItems;
         adv1($location[The Brinier Deepers]);
         // A wanderer can spend the turn without spending the Lucky!; one
         // more visit collects The Haggling. At 0 Fishy it costs 2 turns.
-        if (have_effect($effect[Fishy]) == 0
+        if (have_effect($effect[Fishy]) == 0 && get_property("_lastCombatLost") != "true"
             && have_effect($effect[Lucky!]) > 0 && my_adventures() > 1)
             adv1($location[The Brinier Deepers]);
         boolean fishy = have_effect($effect[Fishy]) > 0;
@@ -2835,18 +2835,31 @@ string DropsItems;
         return have_effect($effect[beaten up]) == 0;
     }
 
-    // Ends the walk after a lost fight so the rest of the postloop still runs.
-    boolean rundownFightLost(int spent) {
+    // The rundown's walk order, easiest zone first and Madness Reef last.
+    location [int] rundownZones = {
+        0: $location[The Briniest Deepests],
+        1: $location[The Marinara Trench],
+        2: $location[The Dive Bar],
+        3: $location[Anemone Mine],
+        4: $location[Madness Reef]
+    };
+
+    // Tops HP up to one Cannelloni Cocoon's 1000, or 570 without it, and MP up to a kill's worth before a
+    // walk fight; aborts when either stays short.
+    void rundownHeal() {
+        int hpGoal = min(my_maxhp(), have_skill($skill[Cannelloni Cocoon]) ? 1000 : 570);
+        if (my_hp() < hpGoal && !restore_hp(hpGoal) && my_hp() < hpGoal * 3 / 4)
+            abort("Couldn't heal up before the next fight. Heal up and re-run UnderTheSea postloop.");
+        if (my_mp() < fightMP() && !restore_mp(fightMP()) && my_mp() < fightMP() / 3)
+            abort("Couldn't restore MP before the next fight. Restore MP and re-run UnderTheSea postloop.");
+    }
+
+    // Aborts the script after a lost fight.
+    void rundownFightLost() {
         if (get_property("_lastCombatLost") != "true")
-            return false;
+            return;
         set_property("_lastCombatLost", "false");
-        if (!cureBeatenUp())
-            print("Could not cure Beaten Up after the lost fight.", "red");
-        if (contains_text(get_property("banishedPhyla"), "construct"))
-            reportRundownStalled("a fight was lost", spent);
-        else
-            print("A fight was lost after " + spent + " fights, but constructs are free.", "blue");
-        return true;
+        abort("Oops, we lost a fight. Heal up and re-run UnderTheSea postloop.");
     }
 
     void screechRundown() {
@@ -2884,13 +2897,15 @@ string DropsItems;
                 // The CCS casts the screech, or records "unready" when the
                 // dropdown lacks it, so "not recastable yet" is told apart
                 // from "cast, and the banish stayed put".
+                rundownHeal();
                 set_property("_utsScreechFired", "");
                 set_property("_utsScreechReaim", "true");
                 boolean campFought = adv1($location[The Smut Orc Logging Camp]);
                 set_property("_utsScreechReaim", "false");
                 spent += 1;
-                if (rundownFightLost(spent))
-                    break;
+                // A screech that landed before the loss already did the job.
+                if (contains_text(get_property("banishedPhyla"), "construct"))
+                    rundownFightLost();
                 // banishedPhyla is the ground truth. The recorded cast only
                 // explains a banish that did not move, so it is read second.
                 if (!contains_text(get_property("banishedPhyla"), "construct")) {
@@ -2930,7 +2945,7 @@ string DropsItems;
                 abort("uts_postLoopRunOutEagleBanish: out of adventures and couldn't drink an astral pilsner within your own liver.");
             if (current == $location[none] || get_property(pearlClaimed[current]) == "true") {
                 current = $location[none];
-                foreach loc in pearlZoneRes {
+                foreach i, loc in rundownZones {
                     if (get_property(pearlClaimed[loc]) != "true" && can_adventure(loc)) {
                         current = loc;
                         break;
@@ -2942,18 +2957,21 @@ string DropsItems;
                 }
                 pearlZonePrep(current);
             }
+            rundownHeal();
             if (have_effect($effect[Fishy]) == 0 && !cloverFishy(current)) {
+                rundownFightLost();
                 reportRundownStalled("out of Fishy, so no pearl zone is reachable", spent);
                 break;
             }
+            rundownFightLost();
             // The Lucky! trip can spend the last adventures; back to the pilsner step.
             if (my_adventures() == 0)
                 continue;
             pearlResCheck(current);
+            rundownHeal();
             boolean zoneFought = adv1(current);
             spent += 1;
-            if (rundownFightLost(spent))
-                break;
+            rundownFightLost();
         }
         } finally {
             set_property("_utsPearlFarm", "false");
