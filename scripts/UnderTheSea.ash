@@ -705,8 +705,8 @@ string DropsItems;
                 }
             }
             step("initialization: seed cracking");
-            if (estimated_ascension_seed_possibilities( ) != 1){
-                if (estimated_ascension_seed_possibilities( ) == 0)
+            if (get_property("ascensionSeed") == "0"){
+                if (count(possible_ascension_seeds( )) == 0)
                     abort("Possible ascension seeds is 0, something has gone wrong");
                 if (have_item($item[intriguing puzzle box])){
                     pullSequence($item[intriguing puzzle box]);
@@ -722,18 +722,17 @@ string DropsItems;
                     create($item[blessed large box]);
                 if (available_amount($item[blessed large box]) > 0)
                     use($item[blessed large box]);
+                int possibleSeeds = count(possible_ascension_seeds( ));
+                if (possibleSeeds == 1 && get_property("dreadScroll7") == "0"){
+                    string [string] seedProps = ascension_seed_properties();
+                    foreach str in seedProps{
+                        set_property(str, seedProps[str]);
+                        if (str == "merkinCatalogChoices")
+                            break;
+                    }
+                } else if (possibleSeeds > 1 && have_item($item[intriguing puzzle box]))
+                    abort("Intriguing puzzle box handling has failed. Let FS know and randomly click around in puzzle box");
             }
-            if (estimated_ascension_seed_possibilities( ) == 1 && get_property("dreadScroll7") == "0"){
-  //              for x from 1 to 6
-    //                set_property("raveCombo"+x,"");
-                string [string] seedProps = ascension_seed_properties();
-                foreach str in seedProps{
-                    set_property(str, seedProps[str]);
-                    if (str == "merkinCatalogChoices")
-                        break;
-                }
-            } else if (estimated_ascension_seed_possibilities( ) > 1 && have_item($item[intriguing puzzle box]))
-                abort("Intriguing puzzle box handling has failed. Let FS know and randomly click around in puzzle box");
         }
         // Asdon martin refuel with soda bread only after prism break
         if (get_workshed() == $item[Asdon Martin keyfob (on ring)] && !highShiny()
@@ -2179,7 +2178,7 @@ string DropsItems;
             if ((available_amount($item[Mer-kin facecowl]) > 0 && available_amount($item[Mer-kin waistrope]) > 0))
                 break;
         }
-        if (my_path().id == 0 && estimated_ascension_seed_possibilities( ) > 1)
+        if (my_path().id == 0 && get_property("dreadScroll7") == "0")
             cli_execute("acquire 10 mer-kin cheatsheet, 10 mer-kin wordquiz, mer-kin killscroll, mer-kin healscroll, mer-kin knucklebone");
 
         step("phase: elementary school (cheatsheets / vocabulary)");
