@@ -98,9 +98,10 @@ void free_run_any(string ptext, boolean banish) {
     }
 
     foreach freecombat in $items[glob of Blank-Out,peppermint parasol, anchor bomb,
-        stuffed yam stinkbomb, handful of split pea soup,
-        mer-kin pinkslip, ink bladder] {
+        handful of split pea soup,
+        mer-kin pinkslip, ink bladder,stuffed yam stinkbomb] {
         if (item_amount(freecombat) == 0) continue;
+        if (freecombat == $item[ink bladder] && highShiny()) continue;
         if (!banish && $items[anchor bomb, stuffed yam stinkbomb,
             handful of split pea soup] contains freecombat) continue;
         if (freecombat == $item[peppermint parasol]
@@ -137,8 +138,6 @@ void mcTwistMobHit(string ptext) {
 
 // BCZ refracted gaze helper — checks stat threshold before casting
 boolean bcz_gaze_ready() {
-    if (get_property("NCtoC") == "true")
-        return false;
     return (my_basestat($stat[submysticality]) - 40000) > BCZcost("RefractedGazeCasts");
 }
 
@@ -410,15 +409,16 @@ void main(int round, monster mob, string page_text) {
     acornBanish(page_text);
     if (current_round() == 0)
         return;
-    if (diverForce(last_monster(), page_text))
-        return;
-
-    if (healerForce(last_monster(), page_text))
-        return;
-    if (seaCowForce(last_monster(), page_text))
-        return;
-    if (researcherForce(last_monster(), page_text))
-        return;
+    if (!highShiny()){
+        if (diverForce(last_monster(), page_text))
+            return;
+        if (healerForce(last_monster(), page_text))
+            return;
+        if (seaCowForce(last_monster(), page_text))
+            return;
+        if (researcherForce(last_monster(), page_text))
+            return;
+    }
     // +50% item drops for this fight, before anything has a chance to end it.
     becomeBat(page_text);
     // +200% item on the diver itself, three a day, before free_kill can end it.
@@ -439,7 +439,7 @@ void main(int round, monster mob, string page_text) {
         else
             throw_item(bangA());
     }
-    if ((highShiny() || available_amount($item[closed-circuit pay phone]) == 0) && item_amount($item[sea lasso]) > 5 && my_location().environment == "underwater" && to_int(get_property("lassoTrainingCount")) < 6)
+    if (available_amount($item[closed-circuit pay phone]) == 0 && item_amount($item[sea lasso]) > 5 && my_location().environment == "underwater" && to_int(get_property("lassoTrainingCount")) < 6)
         throw_item($item[sea lasso]);
     // A copied diver surfaces in whichever zone the route is adventuring in,
     // and that zone's logic transforms or re-rolls whatever it is handed,
@@ -576,6 +576,8 @@ void main(int round, monster mob, string page_text) {
                     use_skill($skill[%fn, spit on them!]);
                 if (have_equipped($item[pro skateboard]))
                     use_skill($skill[Do an epic McTwist!]);
+                if (item_amount($item[pulled yellow taffy]) > 0 && highShiny())
+                    throw_item($item[pulled yellow taffy]);
                 if (have_equipped($item[Fourth of May Cosplay Saber]))
                     use_skill($skill[Use the Force]);
             }
@@ -600,7 +602,7 @@ void main(int round, monster mob, string page_text) {
             // step4 pearl hunt, which is over once the corral has started.
             if (((last_monster() == $monster[giant squid] && !contains_text(get_property("trackedMonsters"), "giant squid"))
                 || (last_monster() == $monster[Mer-kin tippler] && !contains_text(get_property("trackedMonsters"), "Mer-kin tippler")))
-                && $location[The coral corral].turns_spent == 0) {
+                && $location[The coral corral].turns_spent == 0 && my_familiar() != $familiar[sword of s words]) {
                 foreach sk in $skills[transcendent olfaction,
                     Gallapagosian Mating Call, MCHUGELARGE SLASH]
                     use_if_have_skill(page_text, sk);
@@ -616,6 +618,8 @@ void main(int round, monster mob, string page_text) {
                 use_if_have_skill(page_text, $skill[Sea *dent: Talk to Some Fish]);
                 cleanUp();
             }
+            if (last_monster() == $monster[giant squid] && my_familiar() == $familiar[sword of s words] && to_int(get_property("swordOfSWordsMonster")) != 763)
+                use_skill($skill[%fn, kill a lot of these guys]);
             if ((last_monster() != $monster[giant squid] || item_amount($item[comb jelly]) > 0)
                 && last_monster() != $monster[Mer-kin tippler]
                 && (last_monster() != $monster[Mer-kin miner] || item_amount($item[mer-kin digpick]) > 0)) {
@@ -633,105 +637,128 @@ void main(int round, monster mob, string page_text) {
             break;
 
         case $location[The Mer-Kin Outpost]:
-            if (to_int(get_property("lassoTrainingCount")) < 20
-                && (my_path().id == 0 || (have_equipped($item[sea cowboy hat])
-                    && have_equipped($item[sea chaps]) && item_amount($item[sea lasso]) > 0)))
-                throw_item($item[sea lasso]);
-            // While its cowbell and leather are needed, a sea cow skips Talk to Some Fish and item-less kills.
-            // A live golem Back-Up chain takes the cow instead.
-            boolean golemChain = get_property("_monsterHabitatsFightsLeft") == "0"
-                && to_int(get_property("_monsterHabitatsRecalled")) >= 2
-                && to_int(get_property("_backUpUses")) < 7
-                && get_property("lastCopyableMonster") == "Black Crayon Golem"
-                && have_equipped($item[backup camera])
-                && ($location[The Mer-Kin Outpost].turns_spent < 24
-                    || get_property("merkinLockkeyMonster") != "");
-            if (last_monster() == $monster[sea cow] && seaCowNeeded() && !golemChain) {
-                free_kill(page_text, true);
-                cleanUp();
-                break;
-            }
-            // An Acorndion fight has no Monodent, so it skips the Sea *dent branches below.
-            if (acornPlantFight() && last_monster() != $monster[time cop]
-                && last_monster() != $monster[black crayon golem]) {
-                if (last_monster() == $monster[Mer-kin burglar] || last_monster() == $monster[Mer-kin raider])
-                    free_run(page_text, false);
-                free_kill(page_text, last_monster() == $monster[mer-kin healer]
-                    && item_amount($item[mer-kin prayerbeads]) < 2);
-                cleanUp();
-                break;
-            }
-            if (last_monster() == $monster[time cop]) {
-                darts();
-                cleanUp();
-                break;
-            }
-            if (last_monster() == $monster[black crayon golem]) {
-                if (get_property("_monsterHabitatsFightsLeft") == "0"
-                    && have_effect($effect[everything looks purple]) == 0
-                    && to_int(get_property("_monsterHabitatsRecalled")) == 2)
-                    use_skill($skill[Blow the Purple Candle!]);
-                else if (get_property("_monsterHabitatsFightsLeft") == "0"
-                    && to_int(get_property("_monsterHabitatsRecalled")) < 2)
-                    use_skill($skill[RECALL FACTS: MONSTER HABITATS]);
-                if (get_property("_monsterHabitatsFightsLeft") == "0"
-                    && to_int(get_property("_monsterHabitatsRecalled")) >= 2
-                    && my_familiar() == $familiar[Patriotic Eagle])
+            if (highShiny()){
+                if (last_monster() == $monster[mer-kin healer] && !get_property("trackedMonsters").contains_text("Mer-kin healer"))
+                    use_skill($skill[transcendent olfaction]);
+                if (have_equipped($item[legendary acorndion]) && !get_property("legendaryAcornsPlanted").contains_text("The Mer-Kin Outpost:SEA_COWS"))
+                    use_skill($skill[Juvenile Refrain]);
+                if (my_familiar() == $familiar[patriotic eagle] && item_amount($item[pristine fish scale]) >= 6 && get_property("screechCombats").to_int() == 0 && last_monster().phylum == $phylum[mer-kin]){
                     use_skill($skill[%fn, Release the Patriotic Screech!]);
-                darts();
-                cleanUp();
-                break;
-            }
-            if ($location[The Mer-Kin Outpost].turns_spent < 24
-                || get_property("merkinLockkeyMonster") != "") {
-                // Back-up to Black Crayon Golem if available
-                if (get_property("_monsterHabitatsFightsLeft") == "0"
+                    if (item_amount($item[ink bladder]) > 0)
+                        throw_item($item[ink bladder]);
+                } else if (last_monster().phylum != $phylum[fish] && !free_monster(last_monster()) && have_equipped($item[monodent of the sea]) && item_amount($item[pristine fish scale]) < 6)
+                    use_skill($skill[Sea *dent: Talk to Some Fish]);
+                if (last_monster() == $monster[sea cow] && !seaCowNeeded()){
+                    use_skill($skill[spring kick]);
+                    if (item_amount($item[ink bladder]) > 0 && my_familiar() != $familiar[sword of s words])
+                        throw_item($item[ink bladder]);
+                }
+                if (my_familiar() == $familiar[peace turkey] || (last_monster() == $monster[sea cow] && $location[The Mer-Kin Outpost].turns_spent >= 24 && get_property("merkinLockkeyMonster") == "" && item_amount($item[sea cowbell]) >= 3) && item_amount($item[ink bladder]) > 0)
+                    throw_item($item[ink bladder]);
+                free_kill(page_text, true);
+                free_run(page_text, false);
+                cleanup();
+            } else {
+                if (to_int(get_property("lassoTrainingCount")) < 20
+                    && (my_path().id == 0 || (have_equipped($item[sea cowboy hat])
+                        && have_equipped($item[sea chaps]) && item_amount($item[sea lasso]) > 0)))
+                    throw_item($item[sea lasso]);
+                // While its cowbell and leather are needed, a sea cow skips Talk to Some Fish and item-less kills.
+                // A live golem Back-Up chain takes the cow instead.
+                boolean golemChain = get_property("_monsterHabitatsFightsLeft") == "0"
                     && to_int(get_property("_monsterHabitatsRecalled")) >= 2
                     && to_int(get_property("_backUpUses")) < 7
                     && get_property("lastCopyableMonster") == "Black Crayon Golem"
-                    && have_equipped($item[backup camera])) {
-                    use_skill($skill[Back-Up to your Last Enemy]);
-                    run_combat();
-                }
-                if (my_familiar() != $familiar[sword of s words] && (highShiny() || available_amount($item[closed-circuit pay phone]) == 0 || lowShiny()) && available_amount($item[pristine fish scale]) < 6 && !free_monster(last_monster())){
-                    use_skill($skill[Sea *dent: Talk to Some Fish]);
-                    free_kill(page_text,true);
-                    cleanUp();
-                }
-                if (last_monster() == $monster[mer-kin healer]
-                    && item_amount($item[mer-kin prayerbeads]) < 2) {
-                    if (have_equipped($item[baseball diamond]) || (get_property("_curveballMonster") == "some fish"
-                            && to_int(get_property("_curveballFightsLeft")) > 0))
-                        use_skill($skill[Sea *dent: Talk to Some Fish]);
+                    && have_equipped($item[backup camera])
+                    && ($location[The Mer-Kin Outpost].turns_spent < 24
+                        || get_property("merkinLockkeyMonster") != "");
+                if (last_monster() == $monster[sea cow] && seaCowNeeded() && !golemChain) {
                     free_kill(page_text, true);
-                    if (to_int(get_property("_backUpUses")) < 7 && have_equipped($item[backup camera])) {
+                    cleanUp();
+                    break;
+                }
+                // An Acorndion fight has no Monodent, so it skips the Sea *dent branches below.
+                if (acornPlantFight() && last_monster() != $monster[time cop]
+                    && last_monster() != $monster[black crayon golem]) {
+                    if (last_monster() == $monster[Mer-kin burglar] || last_monster() == $monster[Mer-kin raider])
+                        free_run(page_text, false);
+                    free_kill(page_text, last_monster() == $monster[mer-kin healer]
+                        && item_amount($item[mer-kin prayerbeads]) < 2);
+                    cleanUp();
+                    break;
+                }
+                if (last_monster() == $monster[time cop]) {
+                    darts();
+                    cleanUp();
+                    break;
+                }
+                if (last_monster() == $monster[black crayon golem]) {
+                    if (get_property("_monsterHabitatsFightsLeft") == "0"
+                        && have_effect($effect[everything looks purple]) == 0
+                        && to_int(get_property("_monsterHabitatsRecalled")) == 2)
+                        use_skill($skill[Blow the Purple Candle!]);
+                    else if (get_property("_monsterHabitatsFightsLeft") == "0"
+                        && to_int(get_property("_monsterHabitatsRecalled")) < 2)
+                        use_skill($skill[RECALL FACTS: MONSTER HABITATS]);
+                    if (get_property("_monsterHabitatsFightsLeft") == "0"
+                        && to_int(get_property("_monsterHabitatsRecalled")) >= 2
+                        && my_familiar() == $familiar[Patriotic Eagle])
+                        use_skill($skill[%fn, Release the Patriotic Screech!]);
+                    darts();
+                    cleanUp();
+                    break;
+                }
+                if ($location[The Mer-Kin Outpost].turns_spent < 24
+                    || get_property("merkinLockkeyMonster") != "") {
+                    // Back-up to Black Crayon Golem if available
+                    if (get_property("_monsterHabitatsFightsLeft") == "0"
+                        && to_int(get_property("_monsterHabitatsRecalled")) >= 2
+                        && to_int(get_property("_backUpUses")) < 7
+                        && get_property("lastCopyableMonster") == "Black Crayon Golem"
+                        && have_equipped($item[backup camera])) {
                         use_skill($skill[Back-Up to your Last Enemy]);
                         run_combat();
                     }
-                    free_run(page_text, false);
+                    if (my_familiar() != $familiar[sword of s words] && (highShiny() || available_amount($item[closed-circuit pay phone]) == 0 || lowShiny()) && available_amount($item[pristine fish scale]) < 6 && !free_monster(last_monster())){
+                        use_skill($skill[Sea *dent: Talk to Some Fish]);
+                        free_kill(page_text,true);
+                        cleanUp();
+                    }
+                    if (last_monster() == $monster[mer-kin healer]
+                        && item_amount($item[mer-kin prayerbeads]) < 2) {
+                        if (have_equipped($item[baseball diamond]) || (get_property("_curveballMonster") == "some fish"
+                                && to_int(get_property("_curveballFightsLeft")) > 0))
+                            use_skill($skill[Sea *dent: Talk to Some Fish]);
+                        free_kill(page_text, true);
+                        if (to_int(get_property("_backUpUses")) < 7 && have_equipped($item[backup camera])) {
+                            use_skill($skill[Back-Up to your Last Enemy]);
+                            run_combat();
+                        }
+                        free_run(page_text, false);
+                        cleanUp();
+                    } else if (last_monster() == $monster[Mer-kin burglar]
+                        || last_monster() == $monster[Mer-kin raider]) {
+                        if ((highShiny() || available_amount($item[closed-circuit pay phone]) == 0) && my_familiar() == $familiar[sword of s words] && !banishUsedAtYourLocation("Sea *dent"))
+                            use_skill($skill[sea *dent: throw a lightning bolt]);
+                        free_run(page_text, true);
+                    }
+                    if (!free_monster(last_monster()))
+                        free_kill(page_text, false);
                     cleanUp();
-                } else if (last_monster() == $monster[Mer-kin burglar]
-                    || last_monster() == $monster[Mer-kin raider]) {
-                    if ((highShiny() || available_amount($item[closed-circuit pay phone]) == 0) && my_familiar() == $familiar[sword of s words] && !banishUsedAtYourLocation("Sea *dent"))
-                        use_skill($skill[sea *dent: throw a lightning bolt]);
-                    free_run(page_text, true);
-                }
-                if (!free_monster(last_monster()))
-                    free_kill(page_text, false);
-                cleanUp();
-            } else {
-                // turns_spent >= 24 and no lockkey monster
-                if (my_familiar() != $familiar[sword of s words] && (highShiny() || available_amount($item[closed-circuit pay phone]) == 0 || lowShiny()) && available_amount($item[pristine fish scale]) < 6 && !free_monster(last_monster())){
-                    use_skill($skill[Sea *dent: Talk to Some Fish]);
-                    free_kill(page_text,true);
+                } else {
+                    // turns_spent >= 24 and no lockkey monster
+                    if (my_familiar() != $familiar[sword of s words] && (highShiny() || available_amount($item[closed-circuit pay phone]) == 0 || lowShiny()) && available_amount($item[pristine fish scale]) < 6 && !free_monster(last_monster())){
+                        use_skill($skill[Sea *dent: Talk to Some Fish]);
+                        free_kill(page_text,true);
+                        cleanUp();
+                    }
+                    if (last_monster() == $monster[mer-kin burglar] || last_monster() == $monster[mer-kin raider])
+                        free_run(page_text, true);
+                    free_kill(page_text,
+                        last_monster() == $monster[mer-kin healer]
+                        && item_amount($item[mer-kin prayerbeads]) < 2);
                     cleanUp();
                 }
-                if (last_monster() == $monster[mer-kin burglar] || last_monster() == $monster[mer-kin raider])
-                    free_run(page_text, true);
-                free_kill(page_text,
-                    last_monster() == $monster[mer-kin healer]
-                    && item_amount($item[mer-kin prayerbeads]) < 2);
-                cleanUp();
             }
             break;
 
@@ -762,12 +789,8 @@ void main(int round, monster mob, string page_text) {
                     abort("For some reason seahorse wasn't tamed, check that out");
                 }
             }
-            if (highShiny() && get_property("swordOfSWordsMonster") != "775" && my_familiar() == $familiar[sword of s words]){
-                if (last_monster() == $monster[sea cow]){
-                    use_skill($skill[%fn, kill a lot of these guys]);
-                    cleanUp();
-                }
-            }
+            if (have_equipped($item[sea cowboy hat]) && have_equipped($item[sea chaps]) && get_property("lassoTrainingCount").to_int() < 20 && item_amount($item[sea lasso]) > 0)
+                throw_item($item[sea lasso]);
             if (get_property("_epicMcTwistUsed") == "false" && have_equipped($item[pro skateboard])) {
                 if (have_equipped($item[backup camera])) {
                     if (last_monster() == $monster[mer-kin rustler])
@@ -827,6 +850,12 @@ void main(int round, monster mob, string page_text) {
                                 if (last_monster() == $monster[some fish])
                                     cleanUp();
                             }
+                            if (item_amount($item[waffle]) > 0
+                                && !contains_text(get_property("_lastCombatActions"), "it11311")) {
+                                throw_item($item[waffle]);
+                                if (last_monster() == $monster[wild seahorse])
+                                    run_combat();
+                            }
                             free_run(page_text, true);
                             if (last_monster() == $monster[mer-kin rustler]){
                                 if (have_skill($skill[heartstone: %banish]) && get_property("heartstoneBanishUnlocked") == "true"){
@@ -849,6 +878,8 @@ void main(int round, monster mob, string page_text) {
                     if (last_monster() == $monster[some fish])
                         cleanUp();
                 }
+                if (my_familiar() != $familiar[sword of s words] && item_amount($item[ink bladder]) > 0)
+                    throw_item($item[ink bladder]);
                 free_run(page_text, false);
                 free_kill(page_text, false);
                 cleanUp();
@@ -881,8 +912,7 @@ void main(int round, monster mob, string page_text) {
                 // Club 'Em Across the Battlefield is 5/day and does nothing
                 // once a noncombat has already been forced into a combat.
                 if (have_equipped($item[legendary seal-clubbing club])
-                    && to_int(get_property("_clubEmBattlefieldUsed")) < 5
-                    && get_property("NCtoC") != "true")
+                    && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
                     use_skill($skill[Club 'Em Across the Battlefield]);
                 cleanUp();
             }
@@ -922,9 +952,8 @@ void main(int round, monster mob, string page_text) {
 
         case $location[Mer-kin Elementary School]:
             if (free_monster(last_monster())) {
-                if (get_property("NCtoC") != "true")
-                    use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
-                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5 && get_property("NCtoC") != "true"){
+                use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
+                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5){
                     use_skill($skill[Club 'Em Across the Battlefield]);
                 } else {
                     cleanUp();
@@ -944,10 +973,9 @@ void main(int round, monster mob, string page_text) {
                     && to_int(get_property("_backUpUses")) < 11
                     && have_equipped($item[backup camera])) {
                     use_skill($skill[Back-Up to your Last Enemy]);
-                    if (get_property("NCtoC") != "true")
-                        use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
-                if (have_equipped($item[legendary seal-clubbing club]) && get_property("NCtoC") == "false" && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
-                    use_skill($skill[Club 'Em Across the Battlefield]);
+                    use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
+                    if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5)
+                        use_skill($skill[Club 'Em Across the Battlefield]);
                     if (free_monster(last_monster())) {
                         cleanUp();
                     } else {
@@ -955,14 +983,17 @@ void main(int round, monster mob, string page_text) {
                     }
                 }
             }
-            // Kill path from here on -- the safe spot for a Feel Nostalgic
-            // charge on the monitor's cheatsheet table.
+            if (my_familiar() == $familiar[peace turkey] && last_monster() != $monster[some fish])
+                throw_item($item[ink bladder]);
             if (current_round() > 0)
                 feelNostalgic(last_monster(), page_text);
-            if (bcz_gaze_ready() && get_property("NCtoC") != "true") {
+            if (bcz_gaze_ready()) {
                 use_skill($skill[Sea *dent: Talk to Some Fish]);
                 if (to_monster(get_property("lastEncounter")) != $monster[none] && item_amount($item[mer-kin cheatsheet]) < 10)
                     use_skill($skill[BCZ: Refracted Gaze]);
+                if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5){
+                    use_skill($skill[Club 'Em Across the Battlefield]);
+                }
             }
             free_kill(page_text, true);
             cleanUp();
@@ -1006,13 +1037,15 @@ void main(int round, monster mob, string page_text) {
                     && have_equipped($item[backup camera])) {
                     use_skill($skill[Back-Up to your Last Enemy]);
                     use_skill($skill[BCZ: Refracted Gaze]);
-                } else {
-                        if (bcz_gaze_ready() && item_amount($item[mer-kin healscroll]) == 0 && last_monster() != $monster[Mer-kin researcher])
+                } else if (item_amount($item[mer-kin healscroll]) == 0 && YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ) - reservedPulls()){
+                    if (bcz_gaze_ready() && last_monster() != $monster[Mer-kin researcher])
                         use_skill($skill[BCZ: Refracted Gaze]);
                     free_kill(page_text, true);
                     cleanUp();
                 }
             }
+            if (my_familiar() == $familiar[peace turkey])
+                throw_item($item[ink bladder]);
             cleanUp();
             break;
 
@@ -1038,6 +1071,8 @@ void main(int round, monster mob, string page_text) {
                 if (current_round() > 0)
                     free_kill(page_text, false);
             }
+            if (item_amount($item[ink bladder]) > 0)
+                throw_item($item[ink bladder]);
             cleanUp();
             break;
 

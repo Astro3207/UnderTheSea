@@ -409,24 +409,32 @@ string DropsItems;
         // VHS tape monster follow-up
         if (total_turns_played() >= to_int(get_property("spookyVHSTapeMonsterTurn")) + 8
             && get_property("spookyVHSTapeMonster") != "") {
-            if (doSWord())
+            if (doSWord()) {
                 use_familiar($familiar[sword of s words]);
-            else
+                mood("itdrop");
+                tempEquipment("item drop,sea",if_equip($item[legendary seal-clubbing club]) + "shark jumper,scale-mail underwear," + bathysphere($item[toy cupid bow]));
+            } else {
                 use_familiar("itdrop");
-            tempEquipment(pearlRes[ps] + ",sea",if_equip($item[legendary seal-clubbing club]) + "shark jumper,scale-mail underwear," + bathysphere($item[none]));
+                tempEquipment(pearlRes[ps] + ",sea",if_equip($item[legendary seal-clubbing club]) + "shark jumper,scale-mail underwear," + bathysphere($item[none]));
+            }
             adv1(pearlLoc[ps]);
         }
 
         // VHS tape recording window
         if (item_amount($item[spooky VHS tape]) > 0 && get_property("spookyVHSTapeMonster") == ""
             && to_int(get_property("momSeaMonkeeProgress")) < 33 && to_int(get_property("momSeaMonkeeProgress")) > 22) {
-            use_familiar("itdrop");
             string conditional;
+            if (highShiny()){
+                use_familiar($familiar[sword of s words]);
+                mood("itdrop");
+            } else {
+                use_familiar("itdrop");
+                conditional += (gotPeriled($location[The Caliginous Abyss]) ? "" : if_equip($item[peridot of peril]));
+            }
             if (!contains_text(get_property("banishedMonsters"), "school of many"))
                 conditional += "monodent of the sea,";
             // A Peridot spent here frees its slot for the Sheriff props. The Monodent goes before the pistol, so it keeps a hand.
-            tempEquipment("item drop,sea","shark jumper,scale-mail underwear,black glass,"
-                + (gotPeriled($location[The Caliginous Abyss]) ? "" : if_equip($item[peridot of peril]))
+            tempEquipment("item drop,sea,-equip peridot","shark jumper,scale-mail underwear,black glass,"
                 + conditional + freeKill($location[The Caliginous Abyss]) + bathysphere($item[toy cupid bow]));
             adv1($location[The Caliginous Abyss]);
         }
@@ -714,10 +722,13 @@ string DropsItems;
                     use($item[blessed large box]);
             }
             if (estimated_ascension_seed_possibilities( ) == 1 && get_property("dreadScroll7") == "0"){
-                // ascension_seed_properties() is slow (~5s), so call it once and read all eight from the map.
-                string [string] seedProps = ascension_seed_properties(possible_ascension_seeds( )[0]);
-                for x from 1 to 8{
-                    set_property("dreadScroll" + x, seedProps["dreadScroll" + x]);
+  //              for x from 1 to 6
+    //                set_property("raveCombo"+x,"");
+                string [string] seedProps = ascension_seed_properties();
+                foreach str in seedProps{
+                    set_property(str, seedProps[str]);
+                    if (str == "merkinCatalogChoices")
+                        break;
                 }
             } else if (estimated_ascension_seed_possibilities( ) > 1 && have_item($item[intriguing puzzle box]))
                 abort("Intriguing puzzle box handling has failed. Let FS know and randomly click around in puzzle box");
@@ -737,7 +748,7 @@ string DropsItems;
         equip($item[mer-kin digpick]);
         equipSwimTrunks();
         use_familiar("itdrop");
-        visit_url("mining.php?mine=3&which=" + mineNum());
+        visit_url("mining.php?mine=3&which=" + solvedMineNum());
         if (my_hp() == 0)
             cli_execute("restore HP");
         if (item_amount($item[teflon ore]) > 0){
@@ -762,6 +773,15 @@ string DropsItems;
                 }
             }
         conditional += baseball_equip();
+        if (highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
+            if (item_amount($item[ink bladder]) == 0){
+                mood("itdrop");
+                use_familiar($familiar[sword of s words]);
+            } else {
+                conditional += inkBladderGetup();
+                use_familiar("combat");
+            }
+        }
         tempEquipment("combat,sea", if_equip(divingHelmet()) + if_equip(tailpiece()) + delay() + freeKill(forceNC ? my_location() : $location[Mer-kin Gymnasium]) + bathysphere($item[none]) + conditional);
         mood("combat");
         if (get_property("noncombatForcerActive") == "true")
@@ -822,9 +842,12 @@ string DropsItems;
     }
 
     boolean libraryReady(){
-        if ((have_item($item[mer-kin scholar mask]) || have_item($item[mer-kin facecowl])) 
-            && (have_item($item[mer-kin scholar tailpiece]) || have_item($item[mer-kin waistrope])) 
-            && ((item_amount($item[mer-kin wordquiz]) * 10) + to_int(get_property("merkinVocabularyMastery"))) >= 90)
+        // The library's clues (1, 6, 8) need 90 vocabulary; once all three are known, it doesn't.
+        int vocab = item_amount($item[mer-kin wordquiz]) * 10 + to_int(get_property("merkinVocabularyMastery"));
+        if (vocab < 90 && (get_property("dreadScroll1") == "0" || get_property("dreadScroll6") == "0" || get_property("dreadScroll8") == "0"))
+            return false;
+        if ((available_amount($item[mer-kin scholar mask]) > 0 || available_amount($item[mer-kin facecowl]) > 0) 
+            && (available_amount($item[mer-kin scholar tailpiece]) > 0 || available_amount($item[mer-kin waistrope]) > 0))            
             return true;
         return false;
     }
@@ -863,46 +886,120 @@ string DropsItems;
             + "&preaction=pickreward&whichreward=6313");
     }
 
-    void merkinLib(){
-        if (get_property("dreadScroll7") == "0")
+    void caliginous(string str){
+        step("phase: Mom rescue (habitats / cyberzone)");
+        int initialMomProgress = 24;
+        if (available_amount($item[backup camera]) == 0)
+            initialMomProgress += 4;
+        if (!have_item($item[2002 Mr. Store Catalog]))
+            initialMomProgress += 12;
+        if (str == "cheap"){
+            if (available_amount($item[black glass]) == 0) 
+                buy($coinmaster[Big Brother], 1, $item[black glass]);
             use_familiar("itdrop");
-        else
-            use_familiar("exp");
+            if (my_familiar() == $familiar[red-nosed snapper])
+                cli_execute("snapper horror");
+            while (highShiny() && to_int(get_property("momSeaMonkeeProgress")) < 40){
+                if (get_property("lassoTrainingCount").to_int() >= 20 && get_property("seahorseName") == "")
+                    return;
+                if (doSword())
+                    use_familiar($familiar[sword of s words]);
+                else 
+                    use_familiar("itdrop");
+                if (have_effect($effect[jelly combed]) == 0 && pullSequence($item[comb jelly])) {
+                    use($item[comb jelly]);
+                }
+                if (available_amount($item[sea leather]) > 0 && available_amount($item[sea cowboy hat]) == 0)
+                    create($item[sea cowboy hat]);
+                string conditional;
+                if (!contains_text(get_property("banishedMonsters"), "school of many"))
+                    conditional += "monodent of the sea,";
+                if (to_int(get_property("lassoTrainingCount")) < 20 && available_amount($item[sea cowboy hat]) > 0)
+                    conditional += "sea cowboy hat,";
+                if (have_effect($effect[driving waterproofly]) == 0){
+                    pullSequence($item[elf guard scuba tank]);
+                    conditional += "elf guard scuba tank,";
+                }
+                tempEquipment("item drop,sea,-equip peridot", "shark jumper,scale-mail underwear,black glass," + conditional + bathysphere($item[toy cupid bow]));
+                mood("itdrop");
+                adv($location[The Caliginous Abyss]);
+            }
+        }
+        if (to_int(get_property("momSeaMonkeeProgress")) < 24 && str == "cyberrealm"){
+            if (!contains_text(get_property("banishedPhyla"), "construct")) {
+                if (get_property("madnessBakeryAvailable") == "false") {
+                    visit_url("shop.php?whichshop=armory&action=talk");
+                    run_choice(1);
+                }
+                while (!contains_text(get_property("banishedPhyla"), "construct")
+                    && $location[madness bakery].turns_spent < 3) {
+                    use_familiar($familiar[patriotic eagle]);
+                    tempEquipment("item drop", "monodent of the sea");
+                    adv($location[madness bakery]);
+                }
+            }
+            while (get_property("_monsterHabitatsMonster") != "eye in the darkness" && get_property("_monsterHabitatsMonster") != "slithering thing" 
+                && to_int(get_property("_monsterHabitatsRecalled")) < 3 && have_skill($skill[just the facts])) {
+                recallCaliginous();
+            }
+            while (to_int(get_property("_monsterHabitatsFightsLeft")) > 0
+                && to_int(get_property("_cyberFreeFights")) < 10
+                && to_int(get_property("momSeaMonkeeProgress")) < 40) {
+                use_familiar($familiar[glover]);
+                tempEquipment("moxie", "shark jumper,scale-mail underwear,monodent of the sea");
+                if (my_buffedstat($stat[moxie]) < 500)
+                    abort("Need 500 moxie here to be safe");
+                adv($location[Cyberzone 1]);
+            }
+            while (to_int(get_property("momSeaMonkeeProgress")) < initialMomProgress)
+                finishCaliginous();
+        }
+    }
 
+    void merkinLib(){
         string conditional;
         if (lowShiny() == true)
             conditional += if_equip($item[Congressional Medal of Insanity]);
-        if (to_int(get_property("_backUpUses")) < 11 && available_amount($item[backup camera]) > 0 && !highShiny())
-            conditional += "backup camera,";
-        // One Force charge on the researcher lands both scrolls (10% slots,
-        // the slowest in the zone) and frees their reserved pulls. saberEquip()
-        // below already pins the saber -- but both are weapons, so what
-        // actually lets it into the slot is keeping the monodent OUT while a
-        // truly spare charge exists. worktea and knucklebone come from the
-        // other two monsters, so the monodent keeps the slot for those.
-        boolean saberForResearcher = (item_amount($item[mer-kin killscroll]) == 0 || item_amount($item[mer-kin healscroll]) == 0)
-            && saberForcesFree() > 0 && available_amount($item[Fourth of May Cosplay Saber]) > 0;
-        if (!saberForResearcher
-            && (item_amount($item[mer-kin healscroll]) == 0 || ((item_amount($item[mer-kin killscroll]) == 0 || item_amount($item[mer-kin worktea]) == 0 || item_amount($item[mer-kin knucklebone]) == 0) && get_property("dreadScroll7") == "0")))
-            conditional += "monodent of the sea,";
-        else if (!saberForResearcher)
-            conditional += delay();
-        conditional += saberEquip($location[mer-kin library]);
-        conditional += cloakeEquip($location[mer-kin library]);
-        if (item_amount($item[mer-kin healscroll]) < 2 || (item_amount($item[Mer-kin worktea]) == 0 && get_property("dreadScroll7") == "0") || (item_amount($item[Mer-kin knucklebone]) == 0 && get_property("dreadScroll7") == "0") || (item_amount($item[Mer-kin killscroll]) == 0 && get_property("dreadScroll5") == "0"))
+        if (item_amount($item[mer-kin healscroll]) == 0 || (item_amount($item[Mer-kin worktea]) == 0 && get_property("dreadScroll7") == "0") || (item_amount($item[Mer-kin knucklebone]) == 0 && get_property("dreadScroll7") == "0") || (item_amount($item[Mer-kin killscroll]) == 0 && get_property("dreadScroll5") == "0"))
             conditional += if_equip($item[blood cubic zirconia]);
-        else 
-            conditional += delay();
+        if (!highShiny()){
+            if (get_property("dreadScroll7") == "0")
+                use_familiar("itdrop");
+            else
+                use_familiar("exp");
+            if (to_int(get_property("_backUpUses")) < 11 && available_amount($item[backup camera]) > 0)
+                conditional += "backup camera,";
+            boolean saberForResearcher = (item_amount($item[mer-kin killscroll]) == 0 || item_amount($item[mer-kin healscroll]) == 0)
+                && saberForcesFree() > 0 && available_amount($item[Fourth of May Cosplay Saber]) > 0;
+            if (!saberForResearcher
+                && (item_amount($item[mer-kin healscroll]) == 0 || ((item_amount($item[mer-kin killscroll]) == 0 || item_amount($item[mer-kin worktea]) == 0 || item_amount($item[mer-kin knucklebone]) == 0) && get_property("dreadScroll7") == "0")))
+                conditional += "monodent of the sea,";
+            else if (!saberForResearcher)
+                conditional += delay();
+            conditional += saberEquip($location[mer-kin library]);
+            conditional += cloakeEquip($location[mer-kin library]);
+        } else if (highShiny()){
+            cli_execute("acquire waterlogged scroll of healing, sea gel");
+            if (item_amount($item[mer-kin healscroll]) == 0 && YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ) - reservedPulls()){
+                use_familiar("itdrop");
+            } else if (item_amount($item[ink bladder]) < 1){
+                use_familiar($familiar[sword of s words]);
+            } else {
+                conditional += inkBladderGetup();
+            }
+        }
+
         string max;
-        if (item_amount($item[mer-kin healscroll]) < 2)
+        if (item_amount($item[mer-kin healscroll]) < 1 || doSword())
             max = "item drop,sea";
         else
             max = DropsItems;
         tempEquipment(max, "mer-kin scholar mask,mer-kin scholar tailpiece," + conditional);
-
         mood("itdrop");
         useMapIfAvailable();
         adv($location[mer-kin library]);
+        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+            caliginous("cheap");
     }
 
     void getMissingCorralItems(){
@@ -924,10 +1021,16 @@ string DropsItems;
             conditional += if_equip(banishGear($location[The Coral Corral]));
         if (lowShiny())
             conditional += if_equip($item[Congressional Medal of Insanity]);
-        conditional += saberEquip($location[The Coral Corral]);
-        conditional += cloakeEquip($location[The Coral Corral]);
-        conditional += champagneEquip($location[The Coral Corral]);
-        tempEquipment("item drop,sea", if_equip($item[legendary seal-clubbing club]) + bathysphere($item[toy cupid bow]) + conditional);
+        if (!highShiny()){
+            conditional += saberEquip($location[The Coral Corral]);
+            conditional += cloakeEquip($location[The Coral Corral]);
+            conditional += champagneEquip($location[The Coral Corral]);
+        }
+        if (get_property("lassoTrainingCount").to_int() < 20 && available_amount($item[sea lasso]) > 0 && available_amount($item[sea cowboy hat]) > 0 && available_amount($item[sea chaps]) > 0)
+            conditional += "sea cowboy hat,sea chaps,";
+        if (available_amount($item[Elf Guard SCUBA tank]) == 0 && have_effect($effect[driving waterproofly]) == 0)
+            pullSequence($item[Elf Guard SCUBA tank]);
+        tempEquipment("item drop,sea,-equip peridot of peril", if_equip($item[legendary seal-clubbing club]) + bathysphere($item[toy cupid bow]) + conditional);
         if (!doneWithSeaCow())
             set_property("choiceAdventure1589","1&victim=775");
         else if (!doneWithCowboy())
@@ -1116,12 +1219,14 @@ string DropsItems;
             string conditional;
             if (lowShiny() == true)
                 conditional += if_equip($item[Congressional Medal of Insanity]);
-            // The weapon slot is free on these trips, so the saber rides along:
-            // any healer that slips through the -combat stack gets Forced for a
-            // guaranteed prayerbead + thingpouch, with the turn refunded.
             conditional += healerSaber();
-            // swimmingTrunks() picks what the path actually allows; the path-55
-            // trunks are quest-gated and abort a path-0 run outright.
+            if (highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
+                if (item_amount($item[ink bladder]) < 3){
+                    use_familiar($familiar[sword of s words]);
+                } else {
+                    conditional += inkBladderGetup();
+                }
+            }
             tempEquipment("-combat,sea", bathysphere($item[toy cupid bow]) + conditional);
             
             mood("-combat");
@@ -1186,7 +1291,7 @@ string DropsItems;
 // Quest Handling Part 2
     void SWordLasso(){
         if (have_familiar($familiar[Sword of S Words]) && count_summons() >= 3 && to_float(get_property("swordOfSWordsMonster")) < 10 && 
-            (highShiny() || available_amount($item[closed-circuit pay phone]) == 0)){
+            available_amount($item[closed-circuit pay phone]) == 0){
             use_familiar($familiar[Sword of S Words]);
             tempEquipment("item drop", baseball_equip() + freeKill());
             mood("itdrop");
@@ -1319,6 +1424,11 @@ string DropsItems;
     void grandpa(){
         step("phase: Grandpa unlock (step 4)");
         if (get_property("questS02Monkees") == "step4") {
+            if (highShiny() && to_int(get_property("swordOfSWordsMonster")) != 763){
+                use_familiar($familiar[Sword of S Words]);
+                tempEquipment("item drop, sea","peridot of peril");
+                adv1($location[the marinara trench]);
+            }
             use_familiar("-combat");
             if (have_effect($effect[Colorfully Concealed]) == 0 && lowShiny() == false) {
                 if (item_amount($item[mer-kin hidepaint]) > 0 || pullSequence($item[mer-kin hidepaint]))
@@ -1326,7 +1436,6 @@ string DropsItems;
             }
             while (get_property("questS02Monkees") == "step4") {
                 string conditional;
-
                 if (doSWord() == true){
                     use_familiar($familiar[Sword of S Words]);
                     mood("itdrop");
@@ -1373,7 +1482,6 @@ string DropsItems;
         boolean breathes = boolean_modifier("Adventure Underwater");
         if (my_mp() < mp && !restore_mp(mp))
             return;
-        // Equips through KoL's inventory page. Mafia's equip() refuses this accordion to other classes.
         buffer worn = visit_url("inv_equip.php?pwd&which=2&action=equip&whichitem=" + to_int($item[legendary acorndion]) + "&ajax=1");
         if (!have_equipped($item[legendary acorndion]) && !cli_execute("refresh equip"))
             print("Equipment refresh failed after the Acorndion swap.", "red");
@@ -1418,107 +1526,6 @@ string DropsItems;
         if (available_amount($item[sea cowboy hat]) == 0 && item_amount($item[sea leather]) > 0
             && !create(1, $item[sea cowboy hat]))
             print("Could not smith the sea cowboy hat.", "red");
-    }
-
-    void outpost(){
-        step("phase: Mer-kin Outpost (stashbox / lockkey)");
-        if (NCForceEstimate() >= 5 && have_effect($effect[driving waterproofly]) > 0)
-            pillKeeper("free familiar");
-        while ((item_amount($item[Mer-kin stashbox]) == 0  && get_property("corralUnlocked") == "false") || 
-            contains_text("step6,step7,step8",get_property("questS02Monkees"))){
-
-            if (my_path().id == 55){
-                //Waste baseball if you don't have steely eyed squint and not a lot of NCforces since you may need to save the pull for a pearl necklace
-                if (!have_skill($skill[Steely-Eyed Squint]) && NCForceEstimate() < 4 && contains_text(get_property("baseballTeam"),"773") && baseballPlayers() == 9)
-                    baseballD();
-                
-                //If you can't do caliginous abyss in cyberrealm, then BoFa them into outpost
-                while (!MomNCyber() && lassoShadow() && to_int(get_property("_monsterHabitatsRecalled")) == 2 
-                    && get_property("_monsterHabitatsFightsLeft") == "0" && to_int(get_property("momSeaMonkeeProgress")) < 40
-                    && contains_text("step9,step10,step11,step12",get_property("questS02Monkees"))){
-                    if (available_amount($item[black glass]) == 0)
-                        oldGuy();
-                    if (available_amount($item[Elf Guard SCUBA tank]) == 0)
-                        pullSequence($item[Elf Guard SCUBA tank]);
-                    recallCaliginous();
-                }
-            }
-
-            // Dressed for the Refrain only in the iteration that equipped the Acorndion.
-            if (get_property("_utsAcornOutpost") == "dressed")
-                set_property("_utsAcornOutpost", "");
-            if (get_property("_utsAcornBanishDress") != "")
-                set_property("_utsAcornBanishDress", "");
-            outpostTrainerSmith();
-            if ($location[The Mer-Kin Outpost].turns_spent < 5)
-                set_property("stashboxChecked", "0");
-            if (contains_text(get_property("stashboxChecked"), "1")
-                && contains_text(get_property("stashboxChecked"), "2")
-                && contains_text(get_property("stashboxChecked"), "3"))
-                abort("All stashbox locations checked but no stashbox — something went wrong");
-            
-            // Familiar choice
-            if (get_property("_monsterHabitatsFightsLeft") == "1" && to_int(get_property("_monsterHabitatsRecalled")) == 2 && have_familiar($familiar[patriotic eagle]))
-                use_familiar($familiar[patriotic eagle]);
-            else if (doSWord() == true && $location[The Mer-Kin Outpost].turns_spent < 26 && 
-                (get_property("_monsterHabitatsFightsLeft") == "0" || available_amount($item[crayon shavings]) >= 9)){
-                use_familiar($familiar[Sword of S Words]);
-                mood("itdrop");
-            } else if ((highShiny() || lowShiny() || available_amount($item[closed-circuit pay phone]) == 0) && item_amount($item[pristine fish scale]) < 6)
-                use_familiar("itdrop");
-            else
-                use_familiar("-combat");
-
-            // Conditional gear
-            string conditional;
-            if (get_property("_monsterHabitatsFightsLeft") == "1" && have_effect($effect[Everything Looks Purple]) == 0
-                && to_int(get_property("_monsterHabitatsRecalled")) == 2 && available_amount($item[roman candelabra]) > 0)
-                conditional += "roman candelabra,";
-            else 
-                conditional += baseball_equip();
-            if (my_path().id == 0 && to_int(get_property("lassoTrainingCount")) < 20)
-                conditional += "sea cowboy hat,sea chaps,";
-
-            if (get_property("lastCopyableMonster") == "Black Crayon Golem" && to_int(get_property("_backUpUses")) < 7 && available_amount($item[backup camera]) > 0
-                && ($location[The Mer-Kin Outpost].turns_spent < 26 || get_property("merkinLockkeyMonster") != ""))
-                conditional += "backup camera,";
-            else if (to_int(get_property("_bczSweatBulletsCasts")) < 9 && !highShiny())
-                conditional += if_equip($item[blood cubic zirconia]);
-            else if (lowShiny())
-                conditional += if_equip($item[Congressional Medal of Insanity]);
-
-            if ((get_property("_monsterHabitatsMonster") == "eye in the darkness" || get_property("_monsterHabitatsMonster") == "slithering thing") && get_property("_monsterHabitatsFightsLeft") > 0)
-                conditional += "shark jumper,scale-mail underwear,";
-            if ((highShiny() || available_amount($item[closed-circuit pay phone]) == 0 || lowShiny()) && item_amount($item[pristine fish scale]) < 6)
-                mood("itdrop");
-            if (my_familiar() != $familiar[Sword of S Words])
-                conditional += "monodent of the sea,";
-            if (get_property("merkinLockkeyMonster") != "") {
-                mood("-combat");
-                tempEquipment("-combat,sea", bathysphere($item[none]) + conditional + delay());
-            } else {
-                // The trainer's chaps share the pants slot with scale-mail underwear.
-                if (outpostLassoTraining() && !contains_text(conditional, "scale-mail underwear"))
-                    conditional += "sea cowboy hat,sea chaps,";
-                tempEquipment("item drop,sea", bathysphere($item[toy cupid bow]) + conditional + freeKill());
-                if (!contains_text(conditional, "roman candelabra") && !contains_text(conditional, "backup camera")) {
-                    if (acornOutpostWanted())
-                        acornOutpostDress(conditional, false);
-                    else if (acornBanishWanted())
-                        acornOutpostDress(conditional, true);
-                }
-            }
-            adv($location[The Mer-Kin Outpost]);
-
-            if (item_amount($item[Grandma's Note]) > 0
-                && item_amount($item[Grandma's Fuchsia Yarn]) > 0
-                && item_amount($item[Grandma's Chartreuse Yarn]) > 0){
-                use_familiar("itdrop");
-                equip($item[really, really nice swimming trunks]);
-                cli_execute("grandpa note");
-            }
-        }
-        refresh_status();
     }
 
     void unholyDiver(string str){
@@ -1618,8 +1625,8 @@ string DropsItems;
                                 pullSequence($item[pro skateboard]);
                                 conditional += if_equip($item[pro skateboard]);
                             }
-                            if (available_amount($item[Fourth of May Cosplay Saber]) > 0){
-                                conditional += saberEquip($location[The Wreck of the Edgar Fitzsimmons]);
+                            if (have_effect($effect[everything looks yellow]) == 0 && item_amount($item[pulled yellow taffy]) == 0){
+                                pullSequence($item[pulled yellow taffy]);
                             } else {
                                 mood("itdrop");
                             }
@@ -1641,80 +1648,133 @@ string DropsItems;
                 + my_adventures() + " adventures left.");
     }
 
-    void caliginous(string str){
-        step("phase: Mom rescue (habitats / cyberzone)");
-        int initialMomProgress = 24;
-        if (available_amount($item[backup camera]) == 0)
-            initialMomProgress += 4;
-        if (!have_item($item[2002 Mr. Store Catalog]))
-            initialMomProgress += 12;
-        if (str == "cheap"){
-            if (available_amount($item[black glass]) == 0) 
-                buy($coinmaster[Big Brother], 1, $item[black glass]);
-            use_familiar("itdrop");
-            if (my_familiar() == $familiar[red-nosed snapper])
-                cli_execute("snapper horror");
-            if (highShiny() && to_int(get_property("momSeaMonkeeProgress")) < 36){
-                if (get_property("swordOfSWordsMonster") != "775"){
-                    use_familiar($familiar[sword of s words]);
-                    tempEquipment("item drop,sea", if_equip($item[peridot of peril]) + bathysphere($item[toy cupid bow]));
-                    mood("itdrop");
-                    adv($location[The Coral Corral]);
+    void outpost(){
+        step("phase: Mer-kin Outpost (stashbox / lockkey)");
+        if (NCForceEstimate() >= 5 && have_effect($effect[driving waterproofly]) > 0)
+            pillKeeper("free familiar");
+        while ((item_amount($item[Mer-kin stashbox]) == 0  && get_property("corralUnlocked") == "false") || 
+            contains_text("step6,step7,step8",get_property("questS02Monkees"))){
+            if ($location[The Mer-Kin Outpost].turns_spent < 5)
+                set_property("stashboxChecked", "0");
+            if (my_path().id == 55){
+                //Waste baseball if you don't have steely eyed squint and not a lot of NCforces since you may need to save the pull for a pearl necklace
+                if (!have_skill($skill[Steely-Eyed Squint]) && NCForceEstimate() < 4 && contains_text(get_property("baseballTeam"),"773") && baseballPlayers() == 9)
+                    baseballD();
+                
+                //If you can't do caliginous abyss in cyberrealm, then BoFa them into outpost
+                while (!MomNCyber() && lassoShadow() && to_int(get_property("_monsterHabitatsRecalled")) == 2 
+                    && get_property("_monsterHabitatsFightsLeft") == "0" && to_int(get_property("momSeaMonkeeProgress")) < 40
+                    && contains_text("step9,step10,step11,step12",get_property("questS02Monkees"))){
+                    if (available_amount($item[black glass]) == 0)
+                        oldGuy();
+                    if (available_amount($item[Elf Guard SCUBA tank]) == 0)
+                        pullSequence($item[Elf Guard SCUBA tank]);
+                    recallCaliginous();
                 }
-                while (to_int(get_property("momSeaMonkeeProgress")) < 40){
-                    if (available_amount($item[sea cowbell]) < 3)
+            }
+            if (highShiny()){
+                if (!diverPartsComplete() && to_slot(divingHelmet()) != $slot[hat])
+                    unholyDiver("direct");
+                string conditional;
+                if (item_amount($item[pristine fish scale]) < 6 && ($location[The Mer-Kin Outpost].turns_spent < 26 || get_property("merkinLockkeyMonster") != "")){
+                    use_familiar("itdrop");
+                    if (!get_property("legendaryAcornsPlanted").contains_text("The Mer-Kin Outpost:SEA_COWS")){
                         use_familiar($familiar[sword of s words]);
-                    else 
-                        use_familiar("itdrop");
-                    if (have_effect($effect[jelly combed]) == 0 && pullSequence($item[comb jelly])) {
-                        use($item[comb jelly]);
-                    }
-                    if (available_amount($item[sea leather]) > 0 && available_amount($item[sea cowboy hat]) == 0)
-                        create($item[sea cowboy hat]);
-                    string conditional;
-                    if (!contains_text(get_property("banishedMonsters"), "school of many"))
+                        conditional += "legendary acorndion,";
+                    } else
                         conditional += "monodent of the sea,";
-                    if (to_int(get_property("lassoTrainingCount")) < 20 && available_amount($item[sea cowboy hat]) > 0)
-                        conditional += "sea cowboy hat,";
-                    if (have_effect($effect[driving waterproofly]) == 0){
-                        pullSequence($item[elf guard scuba tank]);
-                        conditional += "elf guard scuba tank,";
-                    }
-                    tempEquipment("item drop,sea,-equip peridot", "shark jumper,scale-mail underwear,black glass," + conditional + bathysphere($item[toy cupid bow]));
-                    mood("itdrop");
-                    adv($location[The Caliginous Abyss]);
-                }
-            }
-        }
-        if (to_int(get_property("momSeaMonkeeProgress")) < 24 && str == "cyberrealm"){
-            if (!contains_text(get_property("banishedPhyla"), "construct")) {
-                if (get_property("madnessBakeryAvailable") == "false") {
-                    visit_url("shop.php?whichshop=armory&action=talk");
-                    run_choice(1);
-                }
-                while (!contains_text(get_property("banishedPhyla"), "construct")
-                    && $location[madness bakery].turns_spent < 3) {
+                } else if (item_amount($item[pristine fish scale]) >= 6 && !get_property("banishedPhyla").contains_text("mer-kin")){
                     use_familiar($familiar[patriotic eagle]);
-                    tempEquipment("item drop", "monodent of the sea");
-                    adv($location[madness bakery]);
+                    if (item_amount($item[ink bladder]) == 0)
+                        conditional += "peridot of peril,";
+                } else if (seaCowNeeded() && ($location[The Mer-Kin Outpost].turns_spent < 26 || get_property("merkinLockkeyMonster") != "" || get_property("banishedPhyla").contains_text("mer-kin"))){
+                    use_familiar("itdrop");
+                } else {
+                    if (item_amount($item[ink bladder]) < 1 || ($location[The Mer-Kin Outpost].turns_spent >= 24 && get_property("merkinLockkeyMonster") == "")){
+                        use_familiar($familiar[sword of s words]);
+                    } else {
+                        conditional += inkBladderGetup();
+                    }
                 }
+                if (!get_property("banishedMonsters").contains_text("sea cow") && item_amount($item[sea cowbell]) >= 3)
+                    conditional += "spring shoes,";
+                mood("itdrop");
+                mood("-combat");
+                tempEquipment("item drop, sea",conditional + delay() + bathysphere($item[toy cupid bow]));
+            } else {
+                // Dressed for the Refrain only in the iteration that equipped the Acorndion.
+                if (get_property("_utsAcornOutpost") == "dressed")
+                    set_property("_utsAcornOutpost", "");
+                if (get_property("_utsAcornBanishDress") != "")
+                    set_property("_utsAcornBanishDress", "");
+                outpostTrainerSmith();
+                if (contains_text(get_property("stashboxChecked"), "1")
+                    && contains_text(get_property("stashboxChecked"), "2")
+                    && contains_text(get_property("stashboxChecked"), "3"))
+                    abort("All stashbox locations checked but no stashbox — something went wrong");
+                
+                // Familiar choice
+                if (get_property("_monsterHabitatsFightsLeft") == "1" && to_int(get_property("_monsterHabitatsRecalled")) == 2 && have_familiar($familiar[patriotic eagle]))
+                    use_familiar($familiar[patriotic eagle]);
+                else if (doSWord() == true && $location[The Mer-Kin Outpost].turns_spent < 26 && 
+                    (get_property("_monsterHabitatsFightsLeft") == "0" || available_amount($item[crayon shavings]) >= 9)){
+                    use_familiar($familiar[Sword of S Words]);
+                    mood("itdrop");
+                } else if ((highShiny() || lowShiny() || available_amount($item[closed-circuit pay phone]) == 0) && item_amount($item[pristine fish scale]) < 6)
+                    use_familiar("itdrop");
+                else
+                    use_familiar("-combat");
+
+                // Conditional gear
+                string conditional;
+                if (get_property("_monsterHabitatsFightsLeft") == "1" && have_effect($effect[Everything Looks Purple]) == 0
+                    && to_int(get_property("_monsterHabitatsRecalled")) == 2 && available_amount($item[roman candelabra]) > 0)
+                    conditional += "roman candelabra,";
+                else 
+                    conditional += baseball_equip();
+                if (my_path().id == 0 && to_int(get_property("lassoTrainingCount")) < 20)
+                    conditional += "sea cowboy hat,sea chaps,";
+
+                if (get_property("lastCopyableMonster") == "Black Crayon Golem" && to_int(get_property("_backUpUses")) < 7 && available_amount($item[backup camera]) > 0
+                    && ($location[The Mer-Kin Outpost].turns_spent < 26 || get_property("merkinLockkeyMonster") != ""))
+                    conditional += "backup camera,";
+                else if (to_int(get_property("_bczSweatBulletsCasts")) < 9 && !highShiny())
+                    conditional += if_equip($item[blood cubic zirconia]);
+                else if (lowShiny())
+                    conditional += if_equip($item[Congressional Medal of Insanity]);
+
+                if ((get_property("_monsterHabitatsMonster") == "eye in the darkness" || get_property("_monsterHabitatsMonster") == "slithering thing") && get_property("_monsterHabitatsFightsLeft") > 0)
+                    conditional += "shark jumper,scale-mail underwear,";
+                if ((highShiny() || available_amount($item[closed-circuit pay phone]) == 0 || lowShiny()) && item_amount($item[pristine fish scale]) < 6)
+                    mood("itdrop");
+                if (my_familiar() != $familiar[Sword of S Words])
+                    conditional += "monodent of the sea,";
+                if (get_property("merkinLockkeyMonster") != "") {
+                    mood("-combat");
+                    tempEquipment("-combat,sea", bathysphere($item[none]) + conditional + delay());
+                } else {
+                    // The trainer's chaps share the pants slot with scale-mail underwear.
+                    if (outpostLassoTraining() && !contains_text(conditional, "scale-mail underwear"))
+                        conditional += "sea cowboy hat,sea chaps,";
+                    tempEquipment("item drop,sea", bathysphere($item[toy cupid bow]) + conditional + freeKill());
+                    if (!contains_text(conditional, "roman candelabra") && !contains_text(conditional, "backup camera")) {
+                        if (acornOutpostWanted())
+                            acornOutpostDress(conditional, false);
+                        else if (acornBanishWanted())
+                            acornOutpostDress(conditional, true);
+                    }
+                } 
             }
-            while (get_property("_monsterHabitatsMonster") != "eye in the darkness" && get_property("_monsterHabitatsMonster") != "slithering thing" 
-                && to_int(get_property("_monsterHabitatsRecalled")) < 3 && have_skill($skill[just the facts])) {
-                recallCaliginous();
+            adv($location[The Mer-Kin Outpost]);
+            if (item_amount($item[Grandma's Note]) > 0
+                && item_amount($item[Grandma's Fuchsia Yarn]) > 0
+                && item_amount($item[Grandma's Chartreuse Yarn]) > 0){
+                use_familiar("itdrop");
+                equip($item[really, really nice swimming trunks]);
+                cli_execute("grandpa note");
             }
-            while (to_int(get_property("_monsterHabitatsFightsLeft")) > 0
-                && to_int(get_property("_cyberFreeFights")) < 10
-                && to_int(get_property("momSeaMonkeeProgress")) < 40) {
-                use_familiar($familiar[glover]);
-                tempEquipment("moxie", "shark jumper,scale-mail underwear,monodent of the sea");
-                if (my_buffedstat($stat[moxie]) < 500)
-                    abort("Need 500 moxie here to be safe");
-                adv($location[Cyberzone 1]);
-            }
-            while (to_int(get_property("momSeaMonkeeProgress")) < initialMomProgress)
-                finishCaliginous();
         }
+        refresh_status();
     }
 
     void corral(string str){
@@ -1766,6 +1826,9 @@ string DropsItems;
                     getMissingCorralItems();
                 }
                 create($item[sea cowboy hat]);
+            }
+            while (get_property("lassoTrainingCount").to_int() < 20 && !doneWithCowboy() && highShiny()){
+                getMissingCorralItems();
             }
         }
     }
@@ -1929,8 +1992,6 @@ string DropsItems;
             if (!have_item($item[august scepter])){
                 conditional += "monodent of the sea,";
                 conditional += if_equip($item[heartstone]);
-            } else if (available_amount($item[Miniature crystal ball]) > 0){
-                conditional += "Miniature crystal ball,";
             }
             if (get_property("_curveballFightsLeft").to_int() > 0 && get_property("_curveballMonster") == "some fish")
                 conditional += "monodent of the sea,";
@@ -1940,6 +2001,19 @@ string DropsItems;
                 && contains_text(get_property("banishedMonsters"), "sea cow:")
                 && available_amount($item[tearaway pants]) > 0) {
                 conditional += "tearaway pants,";
+            }
+            if (highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
+                if (item_amount($item[ink bladder]) < 3){
+                    use_familiar($familiar[sword of s words]);
+                } else {
+                    conditional += inkBladderGetup();
+                    if (available_amount($item[Miniature crystal ball]) > 0)
+                        conditional += "Miniature crystal ball,";
+                    use_familiar("itdrop");
+                }
+            } else {
+                if (available_amount($item[Miniature crystal ball]) > 0)
+                    conditional += "Miniature crystal ball,";
             }
             tempEquipment(DropsItems,conditional + delay());
             
@@ -2054,138 +2128,137 @@ string DropsItems;
         }
     }
 
+    void merkinElem(){
+        // Unlock teacher via NC if not yet done
+        int schoolTurns;
+        while (get_property("merkinElementaryTeacherUnlock") == "false") {
+            put_closet(item_amount($item[mer-kin hallpass]), $item[mer-kin hallpass]);
+            string conditional;
+            if (to_int(get_property("_clubEmBattlefieldUsed")) < 5){
+                conditional += if_equip($item[legendary seal-clubbing club]);
+                set_property("choiceAdventure1589","1&victim=839");
+                if (have_skill($skill[Double-Fisted Skull Smashing]))
+                    conditional += "monodent of the sea,";
+            } else if (available_amount($item[mer-kin hallpass]) < 2)
+                conditional += "monodent of the sea,";
+            if (!highShiny()){
+                if (baseballPlayers() < 9 || !contains_text(get_property("baseballTeam"),"838"))
+                    conditional += if_equip($item[baseball diamond]);
+                if (to_int(get_property("_backUpUses")) < 11 && available_amount($item[backup camera]) > 0)
+                    conditional += "backup camera,";
+            }
+            if (available_amount($item[mer-kin hallpass]) < 2 || (available_amount($item[mer-kin bunwig]) == 0 && isKBandSushiEnough() == false)){
+                use_familiar("itdrop");
+                mood("itdrop");
+            } else if (available_amount($item[mer-kin hallpass]) >= 1 && highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
+                if (item_amount($item[ink bladder]) == 0)
+                    use_familiar($familiar[sword of s words]);
+                else 
+                    conditional += inkBladderGetup();
+            } else
+                use_familiar("-combat");
+            tempEquipment("-combat,sea", "crappy Mer-kin tailpiece,crappy Mer-kin mask," + if_equip($item[blood cubic zirconia])
+                + bathysphere($item[toy cupid bow]) + conditional);
+            mood("-combat");
+            zoneStall("the teacher's lounge noncombat", $item[none],
+                $location[mer-kin elementary school], schoolTurns, 20);
+            adv($location[mer-kin elementary school]);
+            schoolTurns += 1;
+            put_closet(item_amount($item[mer-kin hallpass]),
+                $item[mer-kin hallpass]);
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+                caliginous("cheap");
+            if ((available_amount($item[Mer-kin facecowl]) > 0 && available_amount($item[Mer-kin waistrope]) > 0))
+                break;
+        }
+        if (my_path().id == 0 && estimated_ascension_seed_possibilities( ) > 1)
+            cli_execute("acquire 10 mer-kin cheatsheet, 10 mer-kin wordquiz, mer-kin killscroll, mer-kin healscroll, mer-kin knucklebone");
+
+        step("phase: elementary school (cheatsheets / vocabulary)");
+        while (item_amount($item[mer-kin cheatsheet]) < 9 && get_property("merkinVocabularyMastery") == "0" && isKBandSushiEnough() == false)
+            getCheatsheet();
+
+        // Get mer-kin bunwig if missing
+        while (available_amount($item[mer-kin bunwig]) == 0 && !libraryReady() && isKBandSushiEnough() == false) {
+            if (contains_text(get_property("baseballTeam"),"773") && baseballPlayers() == 9){
+                baseballD();
+                continue;
+            }
+            use_familiar("itdrop");
+            tempEquipment("item drop, hat drop,sea","crappy Mer-kin tailpiece,crappy Mer-kin mask,"
+                + if_equip($item[blood cubic zirconia]) + bathysphere($item[toy cupid bow]));
+            mood("itdrop");
+            adv($location[mer-kin elementary school]);
+            put_closet(item_amount($item[mer-kin hallpass]),
+                $item[mer-kin hallpass]);
+        }
+
+        take_closet(closet_amount($item[mer-kin hallpass]),
+            $item[mer-kin hallpass]);
+
+        // Vocabulary mastery grind
+        while (to_int(get_property("merkinVocabularyMastery")) < 90 && isKBandSushiEnough() == false) {
+            if (item_amount($item[mer-kin wordquiz]) > 0) {
+                if (item_amount($item[mer-kin cheatsheet]) == 0
+                    && (pulls_remaining() == 0 || !pullSequence($item[mer-kin cheatsheet]))) {
+                    while (item_amount($item[mer-kin cheatsheet]) == 0)
+                        getCheatsheet();
+                }
+                use($item[mer-kin wordquiz]);
+            } else {
+                tempEquipment("item drop,sea", if_equip(divingHelmet()) + if_equip(tailpiece()) + if_equip($item[M&ouml;bius ring]) + bathysphere($item[toy cupid bow]));
+                adv($location[mer-kin elementary school]);
+            }
+
+            // Library runs while Steely-Eyed Squint is active
+            if (item_amount($item[mer-kin facecowl]) > 0
+                && item_amount($item[mer-kin waistrope]) > 0
+                && have_effect($effect[Steely-Eyed Squint]) > 0) {
+                buyScholarGear();
+                while ($location[mer-kin library].turns_spent < 4 && have_effect($effect[Steely-Eyed Squint]) > 0) {
+                    string conditional;
+                    if (to_int(get_property("_backUpUses")) < 11 && available_amount($item[backup camera]) > 0)
+                        conditional += "backup camera,";
+                    tempEquipment("item drop,sea", "mer-kin scholar mask,mer-kin scholar tailpiece,monodent of the sea,"
+                        + if_equip($item[blood cubic zirconia]) + conditional);
+                    useMapIfAvailable();
+                    adv($location[mer-kin library]);
+                }
+                print ("turns played? " + turns_played(), "orange");
+            }
+        }
+        if (available_amount($item[mer-kin dreadscroll]) == 0 && available_amount($item[Mer-kin scholar tailpiece]) == 0){
+            take_closet(closet_amount($item[mer-kin hallpass]), $item[mer-kin hallpass]);
+            pullPrayerbead();
+            while (YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ))
+                farmPrayerbeads();
+            cli_execute("uneffect the sonata of sneakiness");
+            while (available_amount($item[Mer-kin facecowl]) == 0 || available_amount($item[Mer-kin waistrope]) == 0){
+                if (available_amount($item[mer-kin hallpass]) == 0
+                    && pulls_remaining( ) > reservedPulls())
+                    pullSequence($item[mer-kin hallpass]);
+                use_familiar("itdrop");
+                mood("itdrop");
+                tempEquipment("item drop,sea", if_equip(divingHelmet()) + if_equip(tailpiece()) + "monodent of the sea,"
+                    + if_equip($item[Blood Cubic Zirconia]) + bathysphere($item[toy cupid bow]));
+                // The lounge wants a hallpass, so that is the real gate.
+                zoneStall("the scholar outfit pieces", $item[Mer-kin hallpass],
+                    $location[mer-kin elementary school], schoolTurns, 20);
+                adv($location[mer-kin elementary school]);
+                if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+                    caliginous("cheap");
+                schoolTurns += 1;
+            }
+        }
+    }
+
     void YogUrt(){
         // ── YogUrt preparation ────────────────────────────────────────────────────
         step("phase: Yog-Urt preparation");
         if ((get_property("yogUrtDefeated") == "false" && my_path().id == 55) || (my_path().id == 0 && boss == "Yogurt")) {
             if (get_property("isMerkinHighPriest") == "false") {
-                if (isKBandSushiEnough() == false || my_path().id == 0){
-                    // Farm mer-kin cheatsheets and unlock teacher
-                    if (my_path().id == 0){
-                        cli_execute("acquire 10 mer-kin cheatsheet, 10 mer-kin wordquiz, mer-kin killscroll, mer-kin healscroll, mer-kin knucklebone");
-                    }
-                    step("phase: elementary school (cheatsheets / vocabulary)");
-                    while (item_amount($item[mer-kin cheatsheet]) < 9 && get_property("merkinVocabularyMastery") == "0") {
-                        getCheatsheet();
-                    }
-
-                    // Unlock teacher via NC if not yet done
-                    while (get_property("merkinElementaryTeacherUnlock") == "false" && !libraryReady()) {
-                        put_closet(item_amount($item[mer-kin hallpass]),
-                            $item[mer-kin hallpass]);
-                        string conditional;
-                        if (to_int(get_property("_backUpUses")) < 11 && available_amount($item[backup camera]) > 0)
-                            conditional += "backup camera,";
-                        else if (have_skill($skill[Double-Fisted Skull Smashing]))
-                            conditional += "monodent of the sea,";
-                        if (to_int(get_property("_clubEmBattlefieldUsed")) < 5)
-                            conditional += if_equip($item[legendary seal-clubbing club]);
-                        else if (baseballPlayers() < 9 || !contains_text(get_property("baseballTeam"),"838"))
-                            conditional += if_equip($item[baseball diamond]);
-                        tempEquipment("-combat,sea", "crappy Mer-kin tailpiece,crappy Mer-kin mask,"
-                            + if_equip($item[blood cubic zirconia]) + bathysphere($item[toy cupid bow])
-                            + if_equip($item[M&ouml;bius ring]) + conditional);
-                        mood("-combat");
-                        adv($location[mer-kin elementary school]);
-                        put_closet(item_amount($item[mer-kin hallpass]),
-                            $item[mer-kin hallpass]);
-                    }
-
-                    // Get mer-kin bunwig if missing
-                    while (available_amount($item[mer-kin bunwig]) == 0 && !libraryReady()) {
-                        if (contains_text(get_property("baseballTeam"),"773") && baseballPlayers() == 9){
-                            baseballD();
-                            continue;
-                        }
-                        tempEquipment("item drop, hat drop,sea","crappy Mer-kin tailpiece,crappy Mer-kin mask," + if_equip($item[legendary seal-clubbing club])
-                            + if_equip($item[blood cubic zirconia]) + if_equip($item[M&ouml;bius ring]) + bathysphere($item[toy cupid bow]));
-                        mood("itdrop");
-                        if (get_property("merkinElementaryTeacherUnlock") == "false")
-                            mood("-combat");
-                        adv($location[mer-kin elementary school]);
-                        put_closet(item_amount($item[mer-kin hallpass]),
-                            $item[mer-kin hallpass]);
-                    }
-
-                    take_closet(closet_amount($item[mer-kin hallpass]),
-                        $item[mer-kin hallpass]);
-
-                    // Vocabulary mastery grind
-                    while (to_int(get_property("merkinVocabularyMastery")) < 90) {
-                        if (item_amount($item[mer-kin wordquiz]) > 0) {
-                            if (item_amount($item[mer-kin cheatsheet]) == 0
-                                && (pulls_remaining() == 0 || !pullSequence($item[mer-kin cheatsheet]))) {
-                                while (item_amount($item[mer-kin cheatsheet]) == 0)
-                                    getCheatsheet();
-                            }
-                            use($item[mer-kin wordquiz]);
-                        } else {
-                            tempEquipment("item drop,sea", if_equip(divingHelmet()) + if_equip(tailpiece()) + if_equip($item[M&ouml;bius ring]) + bathysphere($item[toy cupid bow]));
-                            adv($location[mer-kin elementary school]);
-                        }
-
-                        // Library runs while Steely-Eyed Squint is active
-                        if (item_amount($item[mer-kin facecowl]) > 0
-                            && item_amount($item[mer-kin waistrope]) > 0
-                            && have_effect($effect[Steely-Eyed Squint]) > 0) {
-                            buyScholarGear();
-                            while ($location[mer-kin library].turns_spent < 4 && have_effect($effect[Steely-Eyed Squint]) > 0) {
-                                string conditional;
-                                if (to_int(get_property("_backUpUses")) < 11 && available_amount($item[backup camera]) > 0)
-                                    conditional += "backup camera,";
-                                tempEquipment("item drop,sea", "mer-kin scholar mask,mer-kin scholar tailpiece,monodent of the sea,"
-                                    + if_equip($item[blood cubic zirconia]) + conditional);
-                                useMapIfAvailable();
-                                adv($location[mer-kin library]);
-                            }
-                            print ("turns played? " + turns_played(), "orange");
-                        }
-                    }
-                } else if (available_amount($item[mer-kin dreadscroll]) == 0 && available_amount($item[Mer-kin scholar tailpiece]) == 0){
-                    // Both loops below feed on the same zone, so they share a count.
-                    int schoolTurns;
-                    while (get_property("merkinElementaryTeacherUnlock") == "false") {
-                        put_closet(item_amount($item[mer-kin hallpass]), $item[mer-kin hallpass]);
-                        string conditional;
-                        if (baseballPlayers() < 9 || !contains_text(get_property("baseballTeam"),"838"))
-                            conditional += if_equip($item[baseball diamond]);
-                        use_familiar("-combat");
-                        tempEquipment("-combat,sea", "monodent of the sea,crappy Mer-kin tailpiece,crappy Mer-kin mask," + if_equip($item[blood cubic zirconia])
-                            + bathysphere($item[toy cupid bow]) + if_equip($item[M&ouml;bius ring]) + conditional);
-                        mood("-combat");
-                        zoneStall("the teacher's lounge noncombat", $item[none],
-                            $location[mer-kin elementary school], schoolTurns, 20);
-                        adv($location[mer-kin elementary school]);
-                        schoolTurns += 1;
-                        put_closet(item_amount($item[mer-kin hallpass]),
-                            $item[mer-kin hallpass]);
-                        if ((available_amount($item[Mer-kin facecowl]) > 0 && available_amount($item[Mer-kin waistrope]) > 0))
-                            break;
-                    }
-                    take_closet(closet_amount($item[mer-kin hallpass]), $item[mer-kin hallpass]);
-                    pullPrayerbead();
-                    while (YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ))
-                        farmPrayerbeads();
-                    cli_execute("uneffect the sonata of sneakiness");
-                    while (available_amount($item[Mer-kin facecowl]) == 0 || available_amount($item[Mer-kin waistrope]) == 0){
-                        // Waiting for a piece first farms a 5% drop under -150% for
-                        // the pass that opens the lounge they come from.
-                        if (available_amount($item[mer-kin hallpass]) == 0
-                            && pulls_remaining( ) > reservedPulls())
-                            pullSequence($item[mer-kin hallpass]);
-                        use_familiar("itdrop");
-                        mood("combat");
-                        mood("itdrop");
-                        tempEquipment("item drop,sea", if_equip(divingHelmet()) + if_equip(tailpiece()) + "monodent of the sea,"
-                            + if_equip($item[Blood Cubic Zirconia]) + if_equip($item[M&ouml;bius ring]) + bathysphere($item[toy cupid bow]));
-                        // The lounge wants a hallpass, so that is the real gate.
-                        zoneStall("the scholar outfit pieces", $item[Mer-kin hallpass],
-                            $location[mer-kin elementary school], schoolTurns, 20);
-                        adv($location[mer-kin elementary school]);
-                        schoolTurns += 1;
-                    }
-                }
-
+                if (!libraryReady())
+                    merkinElem();
                 buyScholarGear();
 
                 if (available_amount($item[mer-kin dreadscroll]) > 0){
@@ -2289,6 +2362,9 @@ string DropsItems;
                     }
                 }
             }
+
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+                caliginous("cheap");
 
             // Skate park war cleanup
             while (get_property("skateParkStatus") == "war")
@@ -3107,7 +3183,6 @@ void seaMonkees() {
         visit_url("monkeycastle.php?who=2");
         visit_url("monkeycastle.php?who=1");
     }
-
     grandpa();
     if (get_property("questS02Monkees") == "step5")
         cli_execute("grandpa grandma");
@@ -3132,7 +3207,7 @@ void seaMonkees() {
     if (get_property("questS01OldGuy") == "started") 
         oldGuy();
 
-    // If high shiny --> s word sea cow --> (scuba) caliginous --> max item mctwist unholy diver (or Feesh and refract merkin) and lasso as necessary --> finish corral
+    // If high shiny --> lasso train/get lasso --> caliginous abyss to finish training --> sea horse --> elementary school to use any remaining -combat buff --> finish caliginous
     // Mid shiny if has cyberrealm and shadow rift and bcz --> max item summon unholy diver --> cyberrealm caliginous --> backup/software glitch mctwist sea cow --> shadow rift lasso --> delay until seahorse
     // Mid shiny no cyberrealm, yes shadow rift and bcz --> greg unholy diver --> 1 turn in caliginous if has backup cam --> max item backp/software glitch taffy mctwist corral --> shadow rift lasso --> unholy diver --> delay until seahorse --> caliginous
     // Mid shiny yes cyberrealm, no shadow rift, yes bcz --> open unholy diver --> cyberrealm caliginous --> max item backp/software glitch mctwist corral --> unholy diver --> delay until seahorse
@@ -3144,9 +3219,8 @@ void seaMonkees() {
             if (!retrieve_item($item[aerated diving helmet]))
                 abort("Could not build an aerated diving helmet.");
         } else if (highShiny()){
-            caliginous("cheap");
-            unholyDiver("direct");
             corral("collect");
+            caliginous("cheap");
         } else if (have_skill($skill[steely-eyed squint]) && MomNCyber() && lassoShadow() && available_amount($item[blood cubic zirconia]) > 0){
             unholyDiver("summon");
             caliginous("cyberrealm");
