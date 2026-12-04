@@ -1,4 +1,4 @@
-import UnderTheSeaGlobals_100f.ash;
+import UnderTheSeaGlobals.ash;
 
 // ─── PER-ACCOUNT CONFIG ───────────────────────────────────────────────────────
 // Set with the mafia CLI; all default to off.
@@ -425,7 +425,7 @@ string DropsItems;
             && to_int(get_property("momSeaMonkeeProgress")) < 33 && to_int(get_property("momSeaMonkeeProgress")) > 22) {
             string conditional;
             if (highShiny()){
-                use_familiar($familiar[sword of s words]);
+                switchFamiliar($familiar[sword of s words]);
                 mood("itdrop");
             } else {
                 use_familiar("itdrop");
@@ -778,7 +778,7 @@ string DropsItems;
         if (highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
             if (item_amount($item[ink bladder]) == 0){
                 mood("itdrop");
-                use_familiar($familiar[sword of s words]);
+                switchFamiliar($familiar[sword of s words]);
             } else {
                 conditional += inkBladderGetup();
                 use_familiar("combat");
@@ -895,7 +895,7 @@ string DropsItems;
             initialMomProgress += 4;
         if (!have_item($item[2002 Mr. Store Catalog]))
             initialMomProgress += 12;
-        if (str == "cheap"){
+        if (str == "cheap" || lockFamiliar){
             if (available_amount($item[black glass]) == 0) 
                 buy($coinmaster[Big Brother], 1, $item[black glass]);
             use_familiar("itdrop");
@@ -905,7 +905,7 @@ string DropsItems;
                 if (get_property("lassoTrainingCount").to_int() >= 20 && get_property("seahorseName") == "")
                     return;
                 if (doSword())
-                    use_familiar($familiar[sword of s words]);
+                    switchFamiliar($familiar[sword of s words]);
                 else 
                     use_familiar("itdrop");
                 if (have_effect($effect[jelly combed]) == 0 && pullSequence($item[comb jelly])) {
@@ -927,15 +927,15 @@ string DropsItems;
                 adv($location[The Caliginous Abyss]);
             }
         }
-        if (to_int(get_property("momSeaMonkeeProgress")) < 24 && str == "cyberrealm"){
-            if (!contains_text(get_property("banishedPhyla"), "construct")) {
+        if (to_int(get_property("momSeaMonkeeProgress")) < 24 && str == "cyberrealm" && !lockFamiliar){
+            if (!contains_text(get_property("banishedPhyla"), "construct") && canUseFamiliar($familiar[patriotic eagle])) {
                 if (get_property("madnessBakeryAvailable") == "false") {
                     visit_url("shop.php?whichshop=armory&action=talk");
                     run_choice(1);
                 }
                 while (!contains_text(get_property("banishedPhyla"), "construct")
                     && $location[madness bakery].turns_spent < 3) {
-                    use_familiar($familiar[patriotic eagle]);
+                    switchFamiliar($familiar[patriotic eagle]);
                     tempEquipment("item drop", "monodent of the sea");
                     adv($location[madness bakery]);
                 }
@@ -947,7 +947,8 @@ string DropsItems;
             while (to_int(get_property("_monsterHabitatsFightsLeft")) > 0
                 && to_int(get_property("_cyberFreeFights")) < 10
                 && to_int(get_property("momSeaMonkeeProgress")) < 40) {
-                use_familiar($familiar[glover]);
+                if (canUseFamiliar($familiar[glover]))
+                    switchFamiliar($familiar[glover]);
                 tempEquipment("moxie", "shark jumper,scale-mail underwear,monodent of the sea");
                 if (my_buffedstat($stat[moxie]) < 500)
                     abort("Need 500 moxie here to be safe");
@@ -985,7 +986,7 @@ string DropsItems;
             if (item_amount($item[mer-kin healscroll]) == 0 && YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] - YogHealingsOwned() > pulls_remaining( ) - reservedPulls()){
                 use_familiar("itdrop");
             } else if (item_amount($item[ink bladder]) < 1){
-                use_familiar($familiar[sword of s words]);
+                switchFamiliar($familiar[sword of s words]);
             } else {
                 conditional += inkBladderGetup();
             }
@@ -1224,7 +1225,7 @@ string DropsItems;
             conditional += healerSaber();
             if (highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
                 if (item_amount($item[ink bladder]) < 3){
-                    use_familiar($familiar[sword of s words]);
+                    switchFamiliar($familiar[sword of s words]);
                 } else {
                     conditional += inkBladderGetup();
                 }
@@ -1432,7 +1433,7 @@ string DropsItems;
         step("phase: Grandpa unlock (step 4)");
         if (get_property("questS02Monkees") == "step4") {
             if (highShiny() && to_int(get_property("swordOfSWordsMonster")) != 763){
-                use_familiar($familiar[Sword of S Words]);
+                switchFamiliar($familiar[Sword of S Words]);
                 tempEquipment("item drop, sea","peridot of peril");
                 adv1($location[the marinara trench]);
             }
@@ -1686,19 +1687,19 @@ string DropsItems;
                 if (item_amount($item[pristine fish scale]) < 6 && ($location[The Mer-Kin Outpost].turns_spent < 26 || get_property("merkinLockkeyMonster") != "")){
                     use_familiar("itdrop");
                     if (!get_property("legendaryAcornsPlanted").contains_text("The Mer-Kin Outpost:SEA_COWS")){
-                        use_familiar($familiar[sword of s words]);
+                        switchFamiliar($familiar[sword of s words]);
                         conditional += "legendary acorndion,";
                     } else
                         conditional += "monodent of the sea,";
                 } else if (item_amount($item[pristine fish scale]) >= 6 && !get_property("banishedPhyla").contains_text("mer-kin")){
-                    use_familiar($familiar[patriotic eagle]);
+                    switchFamiliar($familiar[patriotic eagle]);
                     if (item_amount($item[ink bladder]) == 0)
                         conditional += "peridot of peril,";
                 } else if (seaCowNeeded() && ($location[The Mer-Kin Outpost].turns_spent < 26 || get_property("merkinLockkeyMonster") != "" || get_property("banishedPhyla").contains_text("mer-kin"))){
                     use_familiar("itdrop");
                 } else {
                     if (item_amount($item[ink bladder]) < 1 || ($location[The Mer-Kin Outpost].turns_spent >= 24 && get_property("merkinLockkeyMonster") == "")){
-                        use_familiar($familiar[sword of s words]);
+                        switchFamiliar($familiar[sword of s words]);
                     } else {
                         conditional += inkBladderGetup();
                     }
@@ -1721,11 +1722,11 @@ string DropsItems;
                     abort("All stashbox locations checked but no stashbox — something went wrong");
                 
                 // Familiar choice
-                if (get_property("_monsterHabitatsFightsLeft") == "1" && to_int(get_property("_monsterHabitatsRecalled")) == 2 && have_familiar($familiar[patriotic eagle]))
-                    use_familiar($familiar[patriotic eagle]);
+                if (get_property("_monsterHabitatsFightsLeft") == "1" && to_int(get_property("_monsterHabitatsRecalled")) == 2 && canUseFamiliar($familiar[patriotic eagle]))
+                    switchFamiliar($familiar[patriotic eagle]);
                 else if (doSWord() == true && $location[The Mer-Kin Outpost].turns_spent < 26 && 
                     (get_property("_monsterHabitatsFightsLeft") == "0" || available_amount($item[crayon shavings]) >= 9)){
-                    use_familiar($familiar[Sword of S Words]);
+                    switchFamiliar($familiar[Sword of S Words]);
                     mood("itdrop");
                 } else if ((highShiny() || lowShiny() || available_amount($item[closed-circuit pay phone]) == 0) && item_amount($item[pristine fish scale]) < 6)
                     use_familiar("itdrop");
@@ -2011,7 +2012,7 @@ string DropsItems;
             }
             if (highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
                 if (item_amount($item[ink bladder]) < 3){
-                    use_familiar($familiar[sword of s words]);
+                    switchFamiliar($familiar[sword of s words]);
                 } else {
                     conditional += inkBladderGetup();
                     if (available_amount($item[Miniature crystal ball]) > 0)
@@ -2159,7 +2160,7 @@ string DropsItems;
                 mood("itdrop");
             } else if (available_amount($item[mer-kin hallpass]) >= 1 && highShiny() && to_int(get_property("swordOfSWordsMonster")) == 763){
                 if (item_amount($item[ink bladder]) == 0)
-                    use_familiar($familiar[sword of s words]);
+                    switchFamiliar($familiar[sword of s words]);
                 else 
                     conditional += inkBladderGetup();
             } else

@@ -12,7 +12,7 @@ import <seedfinder/seedfinder.ash>;
     if (CCSStorage == "temp") CCSStorage = "default";
     string choice1387Storage = get_property("choiceAdventure1387");
 
-    // "UnderTheSea -lockfam" sets this: the familiar out at the start stays out 
+    // "UnderTheSea -keepfam" (or -100fam) sets this: the familiar out at the start stays out 
     // for the whole run. Every familiar switch goes through switchFamiliar(),
     // which then refuses any change and reports false, so callers that check
     // the result fall back as if the familiar were missing.
@@ -595,14 +595,14 @@ import <seedfinder/seedfinder.ash>;
         // Without Waterproofly the bathysphere's weight loss would leave the Boots unable to run.
         if (have_familiar($familiar[Pair of Stomping Boots]) && have_effect($effect[Driving Waterproofly]) > 0
             && bootsRunaways() > get_property("_banderRunaways").to_int()){
-            switchFamiliar($familiar[Pair of Stomping Boots]));
+            switchFamiliar($familiar[Pair of Stomping Boots]);
             return "";
         }
         return freeKill();
     }
 
     string inkBladderGetup(){
-        use_familiar($familiar[peace turkey]);
+        switchFamiliar($familiar[peace turkey]);
         return "spring shoes,June cleaver,"+ if_equip($item[kol con 13 snowglobe]);
     }
 
