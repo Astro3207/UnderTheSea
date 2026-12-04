@@ -11,6 +11,22 @@ import <seedfinder/seedfinder.ash>;
     int clanID = get_clan_id();
     if (CCSStorage == "temp") CCSStorage = "default";
     string choice1387Storage = get_property("choiceAdventure1387");
+
+    // "UnderTheSea -lockfam" sets this: the familiar out at the start stays out 
+    // for the whole run. Every familiar switch goes through switchFamiliar(),
+    // which then refuses any change and reports false, so callers that check
+    // the result fall back as if the familiar were missing.
+    boolean lockFamiliar = false;
+    boolean switchFamiliar(familiar fam) {
+        if (lockFamiliar)
+            return fam == my_familiar();
+        return use_familiar(fam);
+    }
+    boolean canUseFamiliar(familiar fam) {
+        if (lockFamiliar)
+            return fam == my_familiar();
+        return have_familiar(fam);
+    }
     string [stat] pearlRes = {
         $stat[mysticality]: "hot res",
         $stat[moxie]:       "sleaze res",
@@ -579,7 +595,7 @@ import <seedfinder/seedfinder.ash>;
         // Without Waterproofly the bathysphere's weight loss would leave the Boots unable to run.
         if (have_familiar($familiar[Pair of Stomping Boots]) && have_effect($effect[Driving Waterproofly]) > 0
             && bootsRunaways() > get_property("_banderRunaways").to_int()){
-            use_familiar($familiar[Pair of Stomping Boots]);
+            switchFamiliar($familiar[Pair of Stomping Boots]));
             return "";
         }
         return freeKill();
@@ -1274,6 +1290,9 @@ int veinRow4Mask;
     }
 
     boolean doSWord(){
+        // -100fam: only worth planning around if the Sword is the locked familiar.
+        if (lockFamiliar && my_familiar() != $familiar[Sword of S Words])
+            return false;
         if (have_familiar($familiar[Sword of S Words]) && to_int(get_property("swordOfSWordsMonster")) == 776){
             if (highShiny() && item_amount($item[sea lasso]) < 7)
                 return true;
@@ -1963,19 +1982,19 @@ void professorFamiliar() {
     // nothing, so keep the better drop familiar out.
     if (diverHuntActive()) {
         if (!diverForceReady())
-            use_familiar($familiar[Pocket Professor]);
+            switchFamiliar($familiar[Pocket Professor]);
         return;
     }
     // Corral: once the Force budget there is spent, lecture copies of the sea
     // cow are the next cheapest source of leather and cowbells.
     if (seaCowNeeded() && forcesAfterHealer() <= 0) {
-        use_familiar($familiar[Pocket Professor]);
+        switchFamiliar($familiar[Pocket Professor]);
         return;
     }
     // Otherwise the route still wants a familiar with good item drop while the
     // professor's lecture copies are still free.
     if (!have_familiar($familiar[Chest Mimic]))
-        use_familiar($familiar[Pocket Professor]);
+        switchFamiliar($familiar[Pocket Professor]);
 }
 
 void lectureOnRelativity(monster mob, string page_text) {

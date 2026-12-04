@@ -1,4 +1,4 @@
-import UnderTheSeaGlobals.ash;
+import UnderTheSeaGlobals_100f.ash;
 
 // ─── PER-ACCOUNT CONFIG ───────────────────────────────────────────────────────
 // Set with the mafia CLI; all default to off.
@@ -16,7 +16,7 @@ string DropsItems;
         if (mod == "-combat"){
             foreach fam in $familiars[peace turkey, disgeist]{
                 if (have_familiar(fam)){
-                    use_familiar(fam);
+                    switchFamiliar(fam);
                     return;
                 }
             }
@@ -24,7 +24,7 @@ string DropsItems;
         if (mod == "combat"){
             foreach fam in $familiars[Jumpsuited Hound Dog]{
                 if (have_familiar(fam)){
-                    use_familiar(fam);
+                    switchFamiliar(fam);
                     return;
                 }
             }
@@ -33,7 +33,7 @@ string DropsItems;
             //This is for the bosses to get some exp out of them, has to be a no attack fam
             foreach fam in $familiars[chest mimic,Melodramedary,cooler yeti,cookbookbat,none]{
                 if (have_familiar(fam)){
-                    use_familiar(fam);
+                    switchFamiliar(fam);
                     return;
                 }
             }
@@ -58,7 +58,7 @@ string DropsItems;
             print("No " + fam + " to switch to; keeping " + my_familiar() + ".", "red");
             return;
         }
-        use_familiar(fam);
+        switchFamiliar(fam);
         // Prince George goes on whichever familiar the item setup just settled on, and only the first time, since the costume is once a day and lasts until rollover.
         if (mod == "itdrop")
             mummery();
@@ -410,7 +410,7 @@ string DropsItems;
         if (total_turns_played() >= to_int(get_property("spookyVHSTapeMonsterTurn")) + 8
             && get_property("spookyVHSTapeMonster") != "") {
             if (doSWord()) {
-                use_familiar($familiar[sword of s words]);
+                switchFamiliar($familiar[sword of s words]);
                 mood("itdrop");
                 tempEquipment("item drop,sea",if_equip($item[legendary seal-clubbing club]) + "shark jumper,scale-mail underwear," + bathysphere($item[toy cupid bow]));
             } else {
@@ -486,10 +486,12 @@ string DropsItems;
         // Likewise: a stuck re-aim flag screeches in every in-run fight.
         set_property("_utsScreechReaim", "false");
 
-        if (chosenFamiliar != $familiar[none]){
-            use_familiar($familiar[none]);
+        if (lockFamiliar)
+            print("-100fam: keeping " + my_familiar() + " out for the whole run; no familiar switches.", "blue");
+        if (chosenFamiliar != $familiar[none] && !lockFamiliar){
+            switchFamiliar($familiar[none]);
             int itdrop1 = numeric_modifier("item drop");
-            use_familiar(chosenFamiliar);
+            switchFamiliar(chosenFamiliar);
             if (numeric_modifier("item drop") <= itdrop1){
                 if (!user_confirm("Chosen familiar is not +item, would make some RNG worse. Continue?"))
                     abort();
@@ -619,12 +621,12 @@ string DropsItems;
 
             // Other iotm related daily setup
             if (item_amount($item[tiny stillsuit]) > 0 && have_familiar($familiar[tickle-me emilio]) && familiar_equipped_equipment($familiar[tickle-me emilio]) != $item[tiny stillsuit]){
-                use_familiar($familiar[tickle-me emilio]);
-                equip($item[tiny stillsuit]);
+                if (switchFamiliar($familiar[tickle-me emilio]))
+                    equip($item[tiny stillsuit]);
             }
             step("initialization: Mayam rings");
             if (get_property("_mayamSymbolsUsed") == "" && have_item($item[Mayam Calendar])) {
-                if (!use_familiar($familiar[chest mimic]))
+                if (!switchFamiliar($familiar[chest mimic]))
                     use_familiar("itdrop");
                 cli_execute("mayam rings vessel yam cheese explosion;"
                     + " mayam rings fur lightning eyepatch yam;"
@@ -644,7 +646,7 @@ string DropsItems;
                 if (highShiny()){
                     cli_execute("aprilband item quad tom");
                 } else if (have_familiar($familiar[chest mimic])){
-                    use_familiar($familiar[chest mimic]);
+                    switchFamiliar($familiar[chest mimic]);
                     cli_execute("aprilband item piccolo; aprilband play piccolo; aprilband play piccolo; aprilband play piccolo");
                 }
             }
@@ -1106,7 +1108,7 @@ string DropsItems;
                     equip($item[little bitty bathysphere]);
                     monkeypaw($item[sea lasso]);
                 }
-                if (!use_familiar($familiar[jill-of-all-trades]))
+                if (!switchFamiliar($familiar[jill-of-all-trades]))
                     use_familiar("itdrop");
                 
                 shadowRiftGear();
@@ -1290,9 +1292,10 @@ string DropsItems;
 
 // Quest Handling Part 2
     void SWordLasso(){
-        if (have_familiar($familiar[Sword of S Words]) && count_summons() >= 3 && to_float(get_property("swordOfSWordsMonster")) < 10 && 
+        if (have_familiar($familiar[Sword of S Words]) && count_summons() >= 3 && to_float(get_property("swordOfSWordsMonster")) < 10
+            && (!lockFamiliar || my_familiar() == $familiar[Sword of S Words]) && 
             available_amount($item[closed-circuit pay phone]) == 0){
-            use_familiar($familiar[Sword of S Words]);
+            switchFamiliar($familiar[Sword of S Words]);
             tempEquipment("item drop", baseball_equip() + freeKill());
             mood("itdrop");
             cli_execute("recover hp");
@@ -1312,9 +1315,9 @@ string DropsItems;
                     if (get_property(questProp[ps]) == "unstarted")
                         visit_url("guild.php?place=challenge");
                     if (doSWord() == true)
-                        use_familiar($familiar[Sword of S Words]);
+                        switchFamiliar($familiar[Sword of S Words]);
                     else if (have_familiar($familiar[Artistic Goth Kid]))
-                        use_familiar($familiar[Artistic Goth Kid]);
+                        switchFamiliar($familiar[Artistic Goth Kid]);
                     else if (have_familiar($familiar[red-nosed snapper]))
                         use_familiar("itdrop");
                     else
@@ -1354,7 +1357,9 @@ string DropsItems;
             //SWord --> skeleton store for flytrap
             if (!highShiny() && have_familiar($familiar[sword of s words]) && available_amount($item[archaeologist's spade]) > 0){
                 while (get_property("swordOfSWordsMonster") != "740"){
-                    use_familiar($familiar[sword of s words]);
+                    // -100fam: without the Sword out this loop would never end.
+                    if (!switchFamiliar($familiar[sword of s words]))
+                        break;
                     tempEquipment(DropsItems, if_equip($item[peridot of peril]) + baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill());
                     adv($location[An octopus's garden]);
                 }
@@ -1373,7 +1378,9 @@ string DropsItems;
             // Get citizen/RWB ray on neptune flytrap
             if (have_familiar($familiar[patriotic eagle]) && item_amount($item[wriggling flytrap pellet]) == 0){
                 while (have_effect($effect[Citizen of a Zone]) == 0 && have_effect($effect[Everything Looks Red, White and Blue]) == 0) {
-                    use_familiar($familiar[patriotic eagle]);
+                    // -100fam: without the eagle out this loop would never end.
+                    if (!switchFamiliar($familiar[patriotic eagle]))
+                        break;
                     string conditional;
                     if (!gotPeriled($location[An octopus's garden]))
                         conditional += if_equip($item[peridot of peril]);
@@ -1437,7 +1444,7 @@ string DropsItems;
             while (get_property("questS02Monkees") == "step4") {
                 string conditional;
                 if (doSWord() == true){
-                    use_familiar($familiar[Sword of S Words]);
+                    switchFamiliar($familiar[Sword of S Words]);
                     mood("itdrop");
                 } else {
                     use_familiar("itdrop");
@@ -1544,10 +1551,10 @@ string DropsItems;
                         while (!diverPartsComplete() && diverTries < 4) {
                             diverTries += 1;
                             if (diverForceReady() || item_amount($item[rusty rivet]) < 4){
-                                if (!use_familiar($familiar[chest mimic]))
+                                if (!switchFamiliar($familiar[chest mimic]))
                                     use_familiar("itdrop");
                             } else {
-                                if (!use_familiar($familiar[jill-of-all-trades]))
+                                if (!switchFamiliar($familiar[jill-of-all-trades]))
                                     use_familiar("itdrop");
                             }
                             tempEquipment("item drop", diverSaber() + if_equip($item[blood cubic zirconia]) + if_equip($item[baseball diamond]) + if_equip($item[toy cupid bow]));
@@ -2579,10 +2586,10 @@ string DropsItems;
                         use($item[null-day exploit]);
                 }
                 if (have_familiar($familiar[patriotic eagle]) && to_int(get_property("screechCombats")) > 0 && have_item($item[Congressional Medal of Insanity])) {
-                    use_familiar($familiar[patriotic eagle]);
+                    switchFamiliar($familiar[patriotic eagle]);
                 }
                 else if (have_familiar($familiar[foul ball])) {
-                    use_familiar($familiar[foul ball]);
+                    switchFamiliar($familiar[foul ball]);
                 }
                 mood("colosseum");
                 float coeff = (60 + my_buffedstat($stat[mysticality])/2.5)/(numeric_modifier("spell damage percent") + 1);
@@ -2655,7 +2662,7 @@ string DropsItems;
                     adv($location[Mer-kin Temple (center Door)]);
             }
         } else if (my_path().id == 0 && boss == "Dad"){
-            use_familiar($familiar[Tiny Plastic Santa Claus Skeleton]);
+            switchFamiliar($familiar[Tiny Plastic Santa Claus Skeleton]);
             cli_execute("acquire 3 warbear whosit; acquire 3 volcanic ash; recover mp; tempura air");
             tempEquipment("spell damage percent,sea", "goggles of loathing,stick-knife of loathing,scepter of loathing,jeans of loathing,treads of loathing,belt of loathing,little bitty bathy");
             set_property("mpAutoRecoveryTarget", "1");
@@ -2867,6 +2874,10 @@ string DropsItems;
             || !contains_text(get_property("banishedPhyla"), "construct"))
             return;
         step("postloop: re-aiming the Patriotic Screech off the construct phylum");
+        if (lockFamiliar && my_familiar() != $familiar[Patriotic Eagle]) {
+            print("familiar locked: skipping the screech re-aim, it needs the Patriotic Eagle out.", "blue");
+            return;
+        }
         if (!have_familiar($familiar[Patriotic Eagle]))
             abort("uts_postLoopRunOutEagleBanish: no Patriotic Eagle in the terrarium, so the screech can't be re-aimed.");
         if (!can_adventure($location[The Smut Orc Logging Camp]))
@@ -2874,7 +2885,7 @@ string DropsItems;
         pullEverything();
         // The eagle's combats are what recharge the screech, so it stays out
         // until the re-aim.
-        if (!use_familiar($familiar[Patriotic Eagle]))
+        if (!switchFamiliar($familiar[Patriotic Eagle]))
             abort("uts_postLoopRunOutEagleBanish: couldn't take out the Patriotic Eagle.");
         set_property("_utsPearlFarm", "true");
         set_property("_lastCombatLost", "false");
@@ -3254,7 +3265,30 @@ void seaMonkees() {
 // parameter, but collects a vararg silently, so a bare "UnderTheSea" runs
 // without a dialog.
 void main(string... args) {
-    string command = count(args) > 0 ? to_lower_case(args[0]) : "";
+    // Flags (words starting with "-") can come before or after the command,
+    // e.g. "UnderTheSea -keepfam" or "UnderTheSea postloop -100fam".
+    string command = "";
+    foreach i, arg in args {
+        foreach j, word in split_string(to_lower_case(arg), "[\\s,]+") {
+            if (word == "")
+                continue;
+            if (word == "-keepfam" || word == "-100fam") {
+                if (my_familiar() == $familiar[none]) {
+                    abort("Please pick a familiar first if you want to use this flag.");
+                }
+                if ((my_familiar().physical_damage || my_familiar().elemental_damage || my_familiar().variable)) {
+                    abort(my_familiar() + " can damage monsters, which kills you against Yog-Urt. Pick a familiar that doesn't deal damage and run again.");
+                }           
+                lockFamiliar = true;
+            }
+            else if (word.starts_with("-"))
+                abort("Unknown flag \"" + word + "\" -- the only flag is -keepfam.");
+            else if (command == "")
+                command = word;
+            else
+                abort("Too many commands: \"" + command + "\" and \"" + word + "\".");
+        }
+    }
     if (command == "sim") {
         // Report-only mode: the same ownership checklists the run prints at
         // startup and nothing else -- no pulls, no turns, no combat.
@@ -3264,7 +3298,7 @@ void main(string... args) {
         return;
     }
     if (command != "" && command != "postloop")
-        abort("Unknown command \"" + command + "\" -- plain \"UnderTheSea\" runs the loop, \"UnderTheSea sim\" prints the IOTM and pull checklists, \"UnderTheSea postloop\" runs only the postloop steps.");
+        abort("Unknown command \"" + command + "\" -- plain \"UnderTheSea\" runs the loop, \"UnderTheSea sim\" prints the IOTM and pull checklists, \"UnderTheSea postloop\" runs only the postloop steps. Add -keepfam to never switch familiars.");
     DropsItems = maximize("Drops Items",false) ? "Drops Items, sea" : "item drop, sea";
     if (command == "postloop") {
         // Postloop-only mode: the finishing steps the run would have reached
@@ -3288,6 +3322,8 @@ void main(string... args) {
             set_ccs("temp");
             set_property("battleAction", "custom combat script");
             print("Starting UnderTheSea (postloop only)");
+            if (lockFamiliar)
+                print("Keeping " + my_familiar() + " out; no familiar switches.", "blue");
             usePilsners();
             prepCodpiece(false);
             screechRundown();
