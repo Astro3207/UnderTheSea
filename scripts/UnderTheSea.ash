@@ -1887,7 +1887,7 @@ string DropsItems;
                 && have_skill($skill[Unaccompanied Miner])
                 && item_amount($item[teflon ore]) == 0)
                 mineAnemone();
-            if (item_amount($item[teflon ore]) == 0
+            if (item_amount($item[teflon ore]) == 0 && !highShiny()
                 && (item_amount($item[lodestone]) > 0 || pullSequence($item[lodestone])))
                 use($item[lodestone]);
         }
