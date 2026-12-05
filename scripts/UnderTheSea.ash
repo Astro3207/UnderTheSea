@@ -422,7 +422,7 @@ string DropsItems;
 
         // VHS tape recording window
         if (item_amount($item[spooky VHS tape]) > 0 && get_property("spookyVHSTapeMonster") == ""
-            && to_int(get_property("momSeaMonkeeProgress")) < 33 && to_int(get_property("momSeaMonkeeProgress")) > 22) {
+            && to_int(get_property("momSeaMonkeeProgress")) < 33 && to_int(get_property("momSeaMonkeeProgress")) >= 20) {
             string conditional;
             if (highShiny()){
                 switchFamiliar($familiar[sword of s words]);
@@ -1000,7 +1000,7 @@ string DropsItems;
         mood("itdrop");
         useMapIfAvailable();
         adv($location[mer-kin library]);
-        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+        if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 28)
             caliginous("cheap");
     }
 
@@ -2173,7 +2173,7 @@ string DropsItems;
             schoolTurns += 1;
             put_closet(item_amount($item[mer-kin hallpass]),
                 $item[mer-kin hallpass]);
-            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 28)
                 caliginous("cheap");
             if ((available_amount($item[Mer-kin facecowl]) > 0 && available_amount($item[Mer-kin waistrope]) > 0))
                 break;
@@ -2252,7 +2252,7 @@ string DropsItems;
                 zoneStall("the scholar outfit pieces", $item[Mer-kin hallpass],
                     $location[mer-kin elementary school], schoolTurns, 20);
                 adv($location[mer-kin elementary school]);
-                if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+                if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 28)
                     caliginous("cheap");
                 schoolTurns += 1;
             }
@@ -2370,7 +2370,7 @@ string DropsItems;
                 }
             }
 
-            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 32)
+            if (get_property("spookyVHSTapeMonster") == "" && to_int(get_property("momSeaMonkeeProgress")) < 40 && to_int(get_property("momSeaMonkeeProgress")) >= 28)
                 caliginous("cheap");
 
             // Skate park war cleanup
