@@ -40,6 +40,10 @@ void main(int whichchoice, string page) {
         // ── Simple run_choice(1) cases ─────────────────────────────────────
         case 299:
         case 303:
+        case 397:
+        case 398:
+        case 399:
+        case 400:
         case 403:
         case 701:
         case 1468:
@@ -55,6 +59,8 @@ void main(int whichchoice, string page) {
             break;
 
         // ── Simple run_choice(2) cases ─────────────────────────────────────
+        case 396:
+        case 401:
         case 804:
         case 1469:
         case 1470:
@@ -109,34 +115,6 @@ void main(int whichchoice, string page) {
                 int [int] healer = {0:3, 1:2, 2:1}; stashboxCheck(healer);
             }
             break;  // healer:   3→1→2
-
-        // ── Mer-kin school ────────────────────────────────────────────────
-        case 396:
-        case 397:
-        case 398:
-            if (get_property("elementaryQueue") == "")
-                set_property("elementaryQueue","000, 000, 000, 000, 000");
-            buffer elementaryQueue = to_buffer(get_property("elementaryQueue"));
-            append(elementaryQueue, ", " + last_choice());
-            delete(elementaryQueue,0,5);
-            set_property("elementaryQueue",to_string(elementaryQueue));
-            break;
-        case 399:
-        case 400:
-            elementaryQueue = to_buffer(get_property("elementaryQueue"));
-            append(elementaryQueue, ", " + last_choice());
-            delete(elementaryQueue,0,5);
-            set_property("elementaryQueue",to_string(elementaryQueue));
-            set_property("NCtoC","true");
-            run_choice(1);
-            break;
-        case 401:
-            elementaryQueue = to_buffer(get_property("elementaryQueue"));
-            append(elementaryQueue, ", " + last_choice());
-            delete(elementaryQueue,0,5);
-            set_property("elementaryQueue",to_string(elementaryQueue));
-            run_choice(2);
-            break;
 
         case 525:
             while (handling_choice( )){
