@@ -936,7 +936,7 @@ void main(int round, monster mob, string page_text) {
                     && $monsters[slithering thing, eye in the darkness,
                         school of many] contains last_monster())
                     throw_item($item[spooky VHS tape]);
-                if (get_property("_monsterHabitatsRecalled") != "3" && get_property("_monsterHabitatsFightsLeft") == "0" && !highShiny() && (have_item($item[server room key]) || $location[The Mer-Kin Outpost].turns_spent < 29)) {
+                if (get_property("_monsterHabitatsRecalled") != "3" && get_property("_monsterHabitatsFightsLeft") == "0" && !highShiny() && (get_property("crAlways") == "true" || $location[The Mer-Kin Outpost].turns_spent < 29)) {
                     if ($monsters[slithering thing, eye in the darkness] contains last_monster())
                         use_skill($skill[RECALL FACTS: MONSTER HABITATS]);
                 }
