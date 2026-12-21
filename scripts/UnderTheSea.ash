@@ -1032,7 +1032,13 @@ string DropsItems;
             conditional += "sea cowboy hat,sea chaps,";
         if (available_amount($item[Elf Guard SCUBA tank]) == 0 && have_effect($effect[driving waterproofly]) == 0)
             pullSequence($item[Elf Guard SCUBA tank]);
-        tempEquipment("item drop,sea,-equip peridot of peril", if_equip($item[legendary seal-clubbing club]) + bathysphere($item[toy cupid bow]) + conditional);
+        item fam;
+        if (!contains_text(get_property("crystalBallPredictions"),"seahorse"))
+            fam = $item[miniature crystal ball];
+        else {
+            fam = $item[toy cupid bow];
+        }
+        tempEquipment("item drop,sea,-equip peridot of peril", if_equip($item[legendary seal-clubbing club]) + bathysphere(fam) + conditional);
         if (!doneWithSeaCow())
             set_property("choiceAdventure1589","1&victim=775");
         else if (!doneWithCowboy())
@@ -2014,8 +2020,12 @@ string DropsItems;
                     switchFamiliar($familiar[sword of s words]);
                 } else {
                     conditional += inkBladderGetup();
-                    if (available_amount($item[Miniature crystal ball]) > 0)
-                        conditional += "Miniature crystal ball,";
+                    if (available_amount($item[Miniature crystal ball]) > 0){
+                        if (contains_text(get_property("crystalBallPredictions"),"The Coral Corral") && !contains_text(get_property("crystalBallPredictions"),"wild seahorse"))
+                            conditional += "toy cupid bow,";
+                        else
+                            conditional += "Miniature crystal ball,";
+                    }
                     use_familiar("itdrop");
                 }
             } else {
