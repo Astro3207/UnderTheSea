@@ -278,6 +278,198 @@ import <seedfinder/seedfinder.ash>;
         return false;
     }
 
+// ─── FISHY ───────────────────────────────────────────────────────────────────
+    // One pull of Fishy and its turns, best first after the sardines and wine.
+    record fishySource {
+        item it;
+        int turns;
+    };
+
+    fishySource [int] fishySources = {
+        new fishySource($item[Aldebaran sardines], 60),
+        new fishySource($item[Centauri fish wine], 60),
+        new fishySource($item[fish sauce], 30),
+        new fishySource($item[cuppa Gill tea], 30),
+        new fishySource($item[fish juice box], 20),
+        new fishySource($item[shoo-fish pie], 20),
+        new fishySource($item[sea jelly], 10),
+    };
+
+    // The least Fishy a run starts with, less the turns already played. Mid shiny runs have the pipe and Lutz too.
+    int fishyNeed() {
+        return max(0, (highShiny() ? 60 : lowShiny() ? 120 : 30) - turns_played());
+    }
+
+    // Fishy to pull up front, less the turns already played.
+    int fishyGoal() {
+        return max(fishyNeed(), (lowShiny() && !highShiny() ? 180 : 0) - turns_played());
+    }
+
+    // Storage meat one pull takes.
+    int fishyCost(item it) {
+        return storage_amount(it) > 0 ? 0 : mall_price(it);
+    }
+
+    // Not pulled today, and in Hagnk's or for sale within autoBuyPriceLimit and the meat in storage.
+    boolean fishyPullOpen(item it) {
+        return !pulledToday(it) && (storage_amount(it) > 0
+            || (mall_price(it) > 0 && pullAffordable(it) && mall_price(it) <= my_storage_meat()));
+    }
+
+    // The legendary pasta to eat before the sardines: one held, else one in Hagnk's, else the cheapest to buy.
+    item fishyPasta() {
+        item pick = $item[none];
+        int best;
+        foreach it in pasta_prices
+            if (item_amount(it) > 0)
+                return it;
+        foreach it, price in pasta_prices {
+            if (!fishyPullOpen(it))
+                continue;
+            int cost = storage_amount(it) > 0 ? 0 : price;
+            if (pick == $item[none] || cost < best) {
+                pick = it;
+                best = cost;
+            }
+        }
+        return pick;
+    }
+
+    // Turns of Fishy running and held, plus what today's pulls can still add when reach is true.
+    // The sardines count double behind a legendary pasta.
+    int fishyTurns(boolean reach) {
+        int pulls = reach ? pulls_remaining() : 0;
+        int meat = my_storage_meat();
+        int turns = have_effect($effect[Fishy]);
+        foreach num, fs in fishySources {
+            if (item_amount(fs.it) == 0) {
+                if (pulls < 1 || !fishyPullOpen(fs.it) || fishyCost(fs.it) > meat)
+                    continue;
+                pulls -= 1;
+                meat -= fishyCost(fs.it);
+            }
+            turns += fs.turns;
+            if (fs.it != $item[Aldebaran sardines])
+                continue;
+            item pasta = fishyPasta();
+            if (pasta == $item[none] || (item_amount(pasta) == 0 && (pulls < 1 || fishyCost(pasta) > meat)))
+                continue;
+            if (item_amount(pasta) == 0) {
+                pulls -= 1;
+                meat -= fishyCost(pasta);
+            }
+            turns += fs.turns;
+        }
+        return turns;
+    }
+
+    // What each Fishy source is and why it can't be had, for the stop messages.
+    string fishyReport() {
+        string out;
+        foreach num, fs in fishySources {
+            string state;
+            if (item_amount(fs.it) > 0)
+                state = "held";
+            else if (pulledToday(fs.it))
+                state = "pulled today";
+            else if (storage_amount(fs.it) > 0)
+                state = "in Hagnk's";
+            else if (mall_price(fs.it) <= 0)
+                state = "not for sale";
+            else
+                state = mall_price(fs.it) + " meat" + (pullAffordable(fs.it) ? "" : ", over the limit");
+            out += (out == "" ? "" : "; ") + fs.it + " (" + fs.turns + " turns): " + state;
+        }
+        return out + ". autoBuyPriceLimit is " + get_property("autoBuyPriceLimit") + ", storage holds " + my_storage_meat()
+            + " meat, " + pulls_remaining() + " pulls left.";
+    }
+
+    // Before the first storage pull: stops a run that can't get enough Fishy today. High and low shiny runs,
+    // which live on pulled Fishy, also pull it now.
+    void secureFishy() {
+        if (my_path().id != 55 || get_property("questS02Monkees") != "unstarted")
+            return;
+        int need = fishyNeed();
+        string fix = " Raise autoBuyPriceLimit, put more meat in Hagnk's, or pull Fishy by hand, then rerun. ";
+        if (fishyTurns(true) < need)
+            abort("Today's pulls reach " + fishyTurns(true) + " turns of Fishy and the run needs " + need
+                + ", so no other pulls were made." + fix + fishyReport());
+        if (!highShiny() && !lowShiny())
+            return;
+        foreach num, fs in fishySources {
+            if (fishyTurns(false) >= fishyGoal())
+                break;
+            if (item_amount(fs.it) == 0 && (!fishyPullOpen(fs.it) || !pullSequence(fs.it)))
+                continue;
+            item pasta = fs.it == $item[Aldebaran sardines] ? fishyPasta() : $item[none];
+            if (pasta != $item[none] && item_amount(pasta) == 0 && !pullSequence(pasta))
+                print("No legendary pasta to double the " + fs.it + ".", "red");
+        }
+        if (fishyTurns(false) < need)
+            abort("Only " + fishyTurns(false) + " turns of Fishy were secured and the run needs " + need
+                + ", so the other pulls were not made." + fix + fishyReport());
+        print(fishyTurns(false) + " turns of Fishy secured, " + fishyGoal() + " wanted.",
+            fishyTurns(false) < fishyGoal() ? "red" : "blue");
+    }
+
+    // Organ room for a Fishy source, and the level it needs.
+    boolean fishyRoom(item it) {
+        return my_level() >= it.levelreq && fullness_limit() - my_fullness() >= it.fullness
+            && inebriety_limit() - my_inebriety() >= it.inebriety && spleen_limit() - my_spleen_use() >= it.spleen;
+    }
+
+    // Eats, drinks, chews or uses one held Fishy source. True when Fishy went up.
+    boolean useFishy(item it) {
+        if (item_amount(it) == 0 || !fishyRoom(it))
+            return false;
+        int before = have_effect($effect[Fishy]);
+        boolean used;
+        if (it.fullness > 0)
+            used = eatsilent(1, it);
+        else if (it.inebriety > 0) {
+            if (have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0
+                && !use_skill(1, $skill[The Ode to Booze]))
+                print("No Ode to Booze for the " + it + ".", "blue");
+            used = drinksilent(1, it);
+        } else if (it.spleen > 0)
+            used = chew(1, it);
+        else
+            used = use(1, it);
+        if (!used)
+            print("Couldn't use the " + it + " for Fishy.", "red");
+        return have_effect($effect[Fishy]) > before;
+    }
+
+    // Sardines, pulled if need be, behind a legendary pasta that doubles them. No pasta is spent without them.
+    boolean eatSardines() {
+        item sardines = $item[Aldebaran sardines];
+        if (!fishyRoom(sardines) || (item_amount(sardines) == 0
+            && (!fishyPullOpen(sardines) || !pullSequence(sardines))))
+            return false;
+        item pasta = fullness_limit() - my_fullness() > sardines.fullness ? fishyPasta() : $item[none];
+        if (pasta != $item[none] && (item_amount(pasta) > 0 || pullSequence(pasta)) && !eatsilent(1, pasta))
+            print("Couldn't eat the " + pasta + " before the " + sardines + ".", "red");
+        return useFishy(sardines);
+    }
+
+    // The first held Fishy source with organ room.
+    boolean heldFishy() {
+        foreach num, fs in fishySources
+            if (useFishy(fs.it))
+                return true;
+        return false;
+    }
+
+    // Any Fishy source left to pull, whatever the pull reserve.
+    boolean lastFishy() {
+        if (heldFishy())
+            return true;
+        foreach num, fs in fishySources
+            if (fishyRoom(fs.it) && fishyPullOpen(fs.it) && pullSequence(fs.it) && useFishy(fs.it))
+                return true;
+        return false;
+    }
+
     void getLucky() {
         if (have_effect($effect[Lucky!]) > 0)
             return;
@@ -1463,6 +1655,36 @@ boolean outpostLassoTraining() {
         && available_amount($item[sea cowboy hat]) > 0 && can_equip($item[sea cowboy hat])
         && available_amount($item[sea chaps]) > 0 && can_equip($item[sea chaps])
         && breathesWithTrainer();
+}
+
+// ─── SPADE LASSO TRAINING ─────────────────────────────────────────────────────
+// Spade skeletons are free fights inside the last zone, so a flooded Skeleton Store trains the lasso.
+boolean skeletonStoreFlooded() {
+    return get_property("_seadentWaveZone") == to_string($location[The Skeleton Store]);
+}
+
+// lastAdventure moves only on a real visit, where my_location() moves on an attempt.
+boolean atSkeletonStore() {
+    return get_property("lastAdventure") == to_string($location[The Skeleton Store]);
+}
+
+// Digs left today that training can still use, at 3 points a throw with the hat and chaps on.
+int spadeLassoDigs() {
+    int throws = ceil((20 - to_int(get_property("lassoTrainingCount"))) / 3.0);
+    return max(0, min(throws, 11 - to_int(get_property("_archSpadeDigs"))));
+}
+
+// The spade replaces the pay phone's Rift training. uts_spadeLasso=true uses it with a phone too.
+// A dry store needs two useful digs to be worth the trip and the wave.
+boolean spadeLassoPlanned() {
+    return my_path().id == 55 && !highShiny() && get_property("seahorseName") == ""
+        && (available_amount($item[closed-circuit pay phone]) == 0 || get_property("uts_spadeLasso") == "true")
+        && available_amount($item[Archaeologist's Spade]) > 0
+        && available_amount($item[Monodent of the Sea]) > 0 && can_equip($item[Monodent of the Sea])
+        && get_property("_utsSpadeLassoFailed") != "true"
+        && (skeletonStoreFlooded() ? spadeLassoDigs() > 0
+            : spadeLassoDigs() > 1 && get_property("_seadentWaveUsed") == "false"
+                && get_property("uts_saveSeadentWave") != "true");
 }
 
 // ─── LEGENDARY ACORNDION ──────────────────────────────────────────────────────
@@ -2707,7 +2929,7 @@ void iotmChecklist() {
         Kremlin's Greatest Briefcase, Cargo Cultist Shorts,
         Eight Days a Week Pill Keeper, Sept-Ember Censer, vampyric cloake,
         Unwrapped knock-off retro superhero cape, roman candelabra,
-        miniature crystal ball, latte lovers member's mug, V for Vivala mask,
+        miniature crystal ball, Archaeologist's Spade, latte lovers member's mug, V for Vivala mask,
         designer sweatpants, tearaway pants, autumn-aton, cosmic bowling ball,Clan VIP Lounge key];
     // The passive, not its combat skills: mafia learns Micrometeorite,
     // Macrometeorite and Meteor Shower only by parsing a fight page, so
