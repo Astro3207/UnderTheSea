@@ -1657,6 +1657,36 @@ boolean outpostLassoTraining() {
         && breathesWithTrainer();
 }
 
+// ─── SPADE LASSO TRAINING ─────────────────────────────────────────────────────
+// Spade skeletons are free fights inside the last zone, so a flooded Skeleton Store trains the lasso.
+boolean skeletonStoreFlooded() {
+    return get_property("_seadentWaveZone") == to_string($location[The Skeleton Store]);
+}
+
+// lastAdventure moves only on a real visit, where my_location() moves on an attempt.
+boolean atSkeletonStore() {
+    return get_property("lastAdventure") == to_string($location[The Skeleton Store]);
+}
+
+// Digs left today that training can still use, at 3 points a throw with the hat and chaps on.
+int spadeLassoDigs() {
+    int throws = ceil((20 - to_int(get_property("lassoTrainingCount"))) / 3.0);
+    return max(0, min(throws, 11 - to_int(get_property("_archSpadeDigs"))));
+}
+
+// The spade replaces the pay phone's Rift training. uts_spadeLasso=true uses it with a phone too.
+// A dry store needs two useful digs to be worth the trip and the wave.
+boolean spadeLassoPlanned() {
+    return my_path().id == 55 && !highShiny() && get_property("seahorseName") == ""
+        && (available_amount($item[closed-circuit pay phone]) == 0 || get_property("uts_spadeLasso") == "true")
+        && available_amount($item[Archaeologist's Spade]) > 0
+        && available_amount($item[Monodent of the Sea]) > 0 && can_equip($item[Monodent of the Sea])
+        && get_property("_utsSpadeLassoFailed") != "true"
+        && (skeletonStoreFlooded() ? spadeLassoDigs() > 0
+            : spadeLassoDigs() > 1 && get_property("_seadentWaveUsed") == "false"
+                && get_property("uts_saveSeadentWave") != "true");
+}
+
 // ─── LEGENDARY ACORNDION ──────────────────────────────────────────────────────
 boolean acorndionWorn() {
     return have_equipped($item[legendary acorndion]);
@@ -2899,7 +2929,7 @@ void iotmChecklist() {
         Kremlin's Greatest Briefcase, Cargo Cultist Shorts,
         Eight Days a Week Pill Keeper, Sept-Ember Censer, vampyric cloake,
         Unwrapped knock-off retro superhero cape, roman candelabra,
-        miniature crystal ball, latte lovers member's mug, V for Vivala mask,
+        miniature crystal ball, Archaeologist's Spade, latte lovers member's mug, V for Vivala mask,
         designer sweatpants, tearaway pants, autumn-aton, cosmic bowling ball,Clan VIP Lounge key];
     // The passive, not its combat skills: mafia learns Micrometeorite,
     // Macrometeorite and Meteor Shower only by parsing a fight page, so

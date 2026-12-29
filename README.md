@@ -41,7 +41,8 @@ Preferences, set once in the gCLI; all default to off:
 | `set uts_postLoopPrepCodpiece = true` | Loads The Eternity Codpiece with five unblemished pearls for your next ascension, buying any you're short of if `autoSatisfyWithMall` and `autoBuyPriceLimit` allow. Aborts if it can't reach five. |
 | `set uts_pearloArgs = <args>` | Extra arguments for the `pearlo` call, such as `airmode=gear`. See `pearlo help`. |
 | `set uts_acornOutpost = true` | Uses the legendary acorndion in the Mer-kin Outpost to add sea cows and, when it can, banish the burglar and raider. |
-| `set uts_saveSeadentWave = true` | Never floods the Shadow Rift, saving Summon a Wave for later. Costs extra turns. |
+| `set uts_saveSeadentWave = true` | Never floods the Shadow Rift or the Skeleton Store, saving Summon a Wave for later. Costs extra turns. |
+| `set uts_spadeLasso = true` | Trains the lasso with the Archaeologist's Spade even if you own a pay phone. Without a phone the spade is used anyway. |
 
 The postloop steps run in this order: pilsners, codpiece, screech, pearl farm, codpiece top-up, `uts_postloopCommand`. Most empty Hagnk's first.
 
@@ -80,6 +81,7 @@ The script sorts your account into a resource tier and routes accordingly:
 | IOTM | Why it matters |
 |---|---|
 | closed-circuit pay phone | With Monodent, free shadow-rift fights allow free sea lasso training. |
+| Archaeologist's Spade | With Monodent and no pay phone, its free skeleton fights in a flooded Skeleton Store train the sea lasso. |
 | CyberRealm keycode | Free Mom quest. |
 | cursed monkey's paw | Free sea lassos and sea cowbells for the seahorse taming instead of farming them. |
 | Book of Facts | Just the Facts wishes and Monster Habitats copy chains cut the adventures needed to find Mom in The Caliginous Abyss |

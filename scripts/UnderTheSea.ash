@@ -4,7 +4,8 @@ import UnderTheSeaGlobals.ash;
 // Set with the mafia CLI; all default to off.
 // uts_godRunGuard, uts_postloopCommand, uts_usePilsners, uts_postLoopRunOutEagleBanish, uts_postLoopFarmPearls, uts_postLoopCloverFishy, uts_postLoopPrepCodpiece and uts_pearloArgs
 // uts_acornOutpost=true plants the Outpost Acorndion Refrain and banishes.
-// uts_saveSeadentWave=true never floods the Shadow Rift, leaving Summon a Wave for later in the day.
+// uts_saveSeadentWave=true never floods the Shadow Rift or the Skeleton Store, leaving Summon a Wave for later in the day.
+// uts_spadeLasso=true trains the lasso on the Archaeologist's Spade's skeletons even with a pay phone.
 // see the README for what each does.
 familiar chosenFamiliar = $familiar[none]; //For 
 
@@ -469,6 +470,7 @@ string DropsItems;
         set_property("_utsPearlFarm", "false");
         // Likewise: a stuck re-aim flag screeches in every in-run fight.
         set_property("_utsScreechReaim", "false");
+        set_property("_utsSpadeLasso", "false");
 
         if (lockFamiliar)
             print("-100fam: keeping " + my_familiar() + " out for the whole run; no familiar switches.", "blue");
@@ -1058,7 +1060,7 @@ string DropsItems;
     // Shadow Rift fight gear. The Liquidizer grants the Douse Foe the CCS casts on a shadow slab.
     void shadowRiftGear() {
         string trainer = to_int(get_property("lassoTrainingCount")) < 20
-            && get_property("uts_saveSeadentWave") != "true"
+            && get_property("uts_saveSeadentWave") != "true" && !spadeLassoPlanned()
             ? if_equip($item[sea cowboy hat]) + if_equip($item[sea chaps]) : "";
         tempEquipment("item drop", if_equip($item[Flash Liquidizer Ultra Dousing Accessory]) + "monodent of the sea," + trainer
             + if_equip($item[bat wings]) + if_equip($item[Everfull Dart Holster]) + riftFamiliarGear() + baseball_equip());
@@ -1077,7 +1079,7 @@ string DropsItems;
                 adv1($location[Shadow Rift (The Misspelled Cemetary)]);
             }
             if (get_property("_seadentWaveUsed") == "false"
-                && get_property("uts_saveSeadentWave") != "true"
+                && get_property("uts_saveSeadentWave") != "true" && !spadeLassoPlanned()
                 && to_int(get_property("lassoTrainingCount")) < 20)
                 use_skill($skill[Sea *dent: Summon a Wave]);
             use($item[closed-circuit pay phone]);
@@ -1106,7 +1108,7 @@ string DropsItems;
                 mood("itdrop");
                 adv1($location[Shadow Rift (The Misspelled Cemetary)]);
                 if (get_property("_seadentWaveUsed") == "false"
-                    && get_property("uts_saveSeadentWave") != "true"
+                    && get_property("uts_saveSeadentWave") != "true" && !spadeLassoPlanned()
                     && to_int(get_property("lassoTrainingCount")) < 20
                     && have_effect($effect[shadow affinity]) > 0) {
                     adv1($location[Shadow Rift (The Misspelled Cemetary)]);
@@ -1187,6 +1189,17 @@ string DropsItems;
         if (have_familiar($familiar[patriotic eagle]) && have_item($item[server room key]) && have_skill($skill[Overclock(10)]) && have_skill($skill[Just the Facts]))
             return true;
         return false;
+    }
+
+    // Floods the Skeleton Store for the day from inside it. The wave takes the last zone visited.
+    boolean floodSkeletonStore() {
+        if (skeletonStoreFlooded())
+            return true;
+        if (!atSkeletonStore() || get_property("_seadentWaveUsed") != "false")
+            return false;
+        if (!equip($item[Monodent of the Sea]) || !use_skill(1, $skill[Sea *dent: Summon a Wave]))
+            print("Couldn't cast Summon a Wave at the Skeleton Store.", "red");
+        return skeletonStoreFlooded();
     }
 
     boolean lassoShadow(){
@@ -1365,6 +1378,9 @@ string DropsItems;
                         break;
                     }
                 }
+                // Flooding while already here means spadeLasso()'s trip back trains too.
+                if (spadeLassoPlanned() && atSkeletonStore() && !floodSkeletonStore())
+                    print("The Skeleton Store didn't flood.", "red");
             }
             // Get citizen/RWB ray on neptune flytrap
             if (have_familiar($familiar[patriotic eagle]) && item_amount($item[wriggling flytrap pellet]) == 0){
@@ -1895,7 +1911,7 @@ string DropsItems;
             // ── Lasso training via shadow rift ────────────────────────────────────────
             step("phase: lasso training");
             // With uts_saveSeadentWave the Rift stays dry and backupLasso() does the training.
-            while (to_int(get_property("lassoTrainingCount")) < 20 && !highShiny() && (have_effect($effect[shadow affinity]) > 0 || get_property("_shadowAffinityToday") == "false") && available_amount($item[closed-circuit pay phone]) > 0
+            while (to_int(get_property("lassoTrainingCount")) < 20 && !highShiny() && !spadeLassoPlanned() && (have_effect($effect[shadow affinity]) > 0 || get_property("_shadowAffinityToday") == "false") && available_amount($item[closed-circuit pay phone]) > 0
                 && get_property("uts_saveSeadentWave") != "true")
                 shadowRift();
 
@@ -1921,10 +1937,85 @@ string DropsItems;
         }
     }
 
+    // Trains the lasso on the spade's free skeletons in a flooded Skeleton Store. What's left goes to backupLasso().
+    void spadeLasso() {
+        location store = $location[The Skeleton Store];
+        item [int] trainer = {0: $item[sea cowboy hat], 1: $item[sea chaps], 2: $item[Monodent of the Sea]};
+        if (!spadeLassoPlanned())
+            return;
+        foreach i, it in trainer {
+            if (available_amount(it) == 0 || !can_equip(it)) {
+                print("No spade lasso training without the " + it + ".", "red");
+                return;
+            }
+        }
+        step("phase: lasso training (spade)");
+        if (get_property("skeletonStoreAvailable") != "true")
+            visit_url("shop.php?whichshop=meatsmith&action=talk");
+        int untrained;
+        try {
+            while (spadeLassoPlanned()) {
+                if (item_amount($item[sea lasso]) == 0) {
+                    equipSwimTrunks();
+                    if (bathysphere($item[none]) != "" && !equip($item[little bitty bathysphere]))
+                        print("Couldn't equip the little bitty bathysphere.", "red");
+                    monkeypaw($item[sea lasso]);
+                    if (item_amount($item[sea lasso]) == 0) {
+                        print("No sea lasso for the spade's skeletons.", "red");
+                        return;
+                    }
+                }
+                // The Monodent feeds a turn of Fishy to each flooded fight, so a free one stays free.
+                foreach i, it in trainer {
+                    if (!have_equipped(it)) {
+                        use_familiar("exp");
+                        tempEquipment("mp regen", "monodent of the sea,sea cowboy hat,sea chaps,");
+                        break;
+                    }
+                }
+                int trained = to_int(get_property("lassoTrainingCount"));
+                set_property("_utsSpadeLasso", "true");
+                if (!atSkeletonStore()) {
+                    // The first visit is a free noncombat. A later one is a turn, and trains only if flooded.
+                    boolean visited = can_adventure(store) && adv1(store);
+                    if (!atSkeletonStore()) {
+                        print("Couldn't visit the Skeleton Store.", "red");
+                        return;
+                    }
+                    if (!floodSkeletonStore()) {
+                        print("The Skeleton Store didn't flood, so the spade can't train the lasso.", "red");
+                        return;
+                    }
+                } else if (!floodSkeletonStore()) {
+                    print("The Skeleton Store didn't flood, so the spade can't train the lasso.", "red");
+                    return;
+                } else {
+                    int digs = to_int(get_property("_archSpadeDigs"));
+                    if (!use($item[Archaeologist's Spade]) || to_int(get_property("_archSpadeDigs")) == digs) {
+                        print("The spade didn't dig up a skeleton.", "red");
+                        return;
+                    }
+                    if (to_int(get_property("lassoTrainingCount")) > trained)
+                        untrained = 0;
+                    else
+                        untrained += 1;
+                    if (untrained >= 2) {
+                        set_property("_utsSpadeLassoFailed", "true");
+                        print("Two digs in the flooded Skeleton Store didn't train the lasso.", "red");
+                    }
+                }
+                set_property("_utsSpadeLasso", "false");
+            }
+        } finally {
+            set_property("_utsSpadeLasso", "false");
+        }
+    }
+
     void backupLasso() {
         // ── Lasso training backup ─────────────────────────────────────────────────
         while (to_int(get_property("lassoTrainingCount")) < 20) {
-            if (available_amount($item[closed-circuit pay phone]) > 0 && get_property("uts_saveSeadentWave") != "true")
+            if (available_amount($item[closed-circuit pay phone]) > 0 && get_property("uts_saveSeadentWave") != "true"
+                && get_property("uts_spadeLasso") != "true")
                 print("Lasso training didn't finish via shadow rift", "red");
             // Re-drives a lapsed Waterproofly before the breathing check.
             if (have_effect($effect[Driving Waterproofly]) == 0
@@ -3241,6 +3332,7 @@ void seaMonkees() {
         }
     }
     shadowTeflon();
+    spadeLasso();
     backupLasso();
     seahorsePrep();
     seahorseTaming();
@@ -3311,6 +3403,7 @@ void main(string... args) {
             set_property("_utsPearlFarm", "false");
             // A leaked re-aim flag would screech at the next fight instead.
             set_property("_utsScreechReaim", "false");
+            set_property("_utsSpadeLasso", "false");
             // The screech rundown fights through the CCS, and screechRundown()
             // hands it _utsPearlFarm to reduce it to plain kills.
             write_ccs(to_buffer("consult UnderTheSeaCCS.ash \n abort"), "temp");
