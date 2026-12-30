@@ -3232,6 +3232,10 @@ string DropsItems;
 // ─── SEA MONKEES ──────────────────────────────────────────────────────────────
 // Post-quest cleanup and spending, once the Seaceress is dead.
 void endOfRun() {
+    // Until the prism breaks, a box in inventory is one this run pulled.
+    item box = $item[intriguing puzzle box];
+    if (item_amount(box) > 0 && !put_closet(item_amount(box), box))
+        print("Couldn't closet the " + box + ".", "red");
     while (item_amount($item[sand penny]) > 30)
         buy($coinmaster[Wet Crap For Sale], 1, $item[water-logged pill]);
     while (item_amount($item[sand penny]) > 10)
