@@ -869,6 +869,7 @@ familiar chosenFamiliar = $familiar[none]; //For
             use($item[damp old wallet]);
         } else {
             getLucky();
+            tempEquipment("item drop, sea","");
             adv($location[The Mer-Kin Outpost]);
         }
     }
