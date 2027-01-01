@@ -2595,6 +2595,8 @@ string DropsItems;
                         && have_effect($effect[null afternoon]) == 0)
                         use($item[null-day exploit]);
                 }
+                if (to_int(get_property("lastColosseumRoundWon")) == 14 && have_skill($skill[Envy Enthusiast]) && have_effect($effect[Envious Spirits]) == 0)
+                    use_skill($skill[Envy Enthusiast]);
                 if (have_familiar($familiar[patriotic eagle]) && to_int(get_property("screechCombats")) > 0 && have_item($item[Congressional Medal of Insanity])) {
                     switchFamiliar($familiar[patriotic eagle]);
                 }
