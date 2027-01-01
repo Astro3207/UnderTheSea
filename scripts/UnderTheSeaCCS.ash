@@ -387,6 +387,20 @@ void main(int round, monster mob, string page_text) {
         cleanUp();
         return;
     }
+    // spadeLasso() fights: the lasso goes first, then undead are killed as they are. A skeleton turned into
+    // another monster costs the dig its free fight.
+    if (get_property("_utsSpadeLasso") == "true") {
+        if (skeletonStoreFlooded() && to_int(get_property("lassoTrainingCount")) < 20 && item_amount($item[sea lasso]) > 0)
+            page_text = to_string(throw_item($item[sea lasso]));
+        if (last_monster().phylum == $phylum[undead]) {
+            for i from 1 to 3 {
+                if (current_round() > 0)
+                    attack();
+            }
+            cleanUp();
+            return;
+        }
+    }
     // Any stray opener under More Like a Suckrament costs a heal round or kills.
     if (my_location() == $location[Mer-kin Temple (Right Door)]
         && last_monster() == $monster[Yog-Urt, Elder Goddess of Hatred]) {
@@ -498,7 +512,7 @@ void main(int round, monster mob, string page_text) {
 
         case $location[Shadow Rift (The Misspelled Cemetary)]:
             if (my_primestat() == $stat[moxie]) steal();
-            if (get_property("_seadentWaveUsed") == "true"
+            if (contains_text(get_property("_seadentWaveZone"), "Shadow Rift")
                 && to_int(get_property("lassoTrainingCount")) < 20
                 && item_amount($item[sea lasso]) > 0)
                 throw_item($item[sea lasso]);
