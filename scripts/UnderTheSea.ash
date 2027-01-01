@@ -993,7 +993,7 @@ familiar chosenFamiliar = $familiar[none]; //For
         if (item_amount($item[mer-kin healscroll]) < 1 || doSword())
             max = "item drop,sea";
         else
-            max = "modbonus drops items";
+            max = "modbonus drops items, sea";
         tempEquipment(max, "mer-kin scholar mask,mer-kin scholar tailpiece," + conditional);
         mood("itdrop");
         useMapIfAvailable();
@@ -1364,7 +1364,7 @@ familiar chosenFamiliar = $familiar[none]; //For
                     // -100fam: without the Sword out this loop would never end.
                     if (!switchFamiliar($familiar[sword of s words]))
                         break;
-                    tempEquipment("modbonus drops items", if_equip($item[peridot of peril]) + baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill());
+                    tempEquipment("modbonus drops items, sea", if_equip($item[peridot of peril]) + baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill());
                     adv($location[An octopus's garden]);
                 }
                 while (my_location() != $location[the skeleton store] && item_amount($item[wriggling flytrap pellet]) == 0){
@@ -1372,7 +1372,7 @@ familiar chosenFamiliar = $familiar[none]; //For
                         visit_url("shop.php?whichshop=meatsmith&action=talk");
                     adv($location[The skeleton store]);
                     while(to_int(get_property("_archSpadeDigs")) < 11 && item_amount($item[wriggling flytrap pellet]) == 0){
-                        maximize("modbonus drops items",false);
+                        maximize("modbonus drops items, sea",false);
                         use($item[Archaeologist's Spade]);
                         if (my_location() != $location[the skeleton store])
                         break;
@@ -1388,7 +1388,7 @@ familiar chosenFamiliar = $familiar[none]; //For
                     string conditional;
                     if (!gotPeriled($location[An octopus's garden]))
                         conditional += if_equip($item[peridot of peril]);
-                    tempEquipment("modbonus drops items", baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill() + conditional);
+                    tempEquipment("modbonus drops items, sea", baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill() + conditional);
                     adv($location[An octopus's garden]);
                 }
             }
@@ -1406,7 +1406,7 @@ familiar chosenFamiliar = $familiar[none]; //For
                         conditional += "monodent of the sea,";
                 }
 
-                tempEquipment("modbonus drops items", bathysphere($item[toy cupid bow]) + conditional + freeKill());
+                tempEquipment("modbonus drops items, sea", bathysphere($item[toy cupid bow]) + conditional + freeKill());
                 if (to_int(get_property("rwbMonsterCount")) == 0)
                     mapMonster($location[An octopus's garden]);
                 adv($location[An octopus's garden]);
@@ -2030,7 +2030,7 @@ familiar chosenFamiliar = $familiar[none]; //For
                 if (available_amount($item[Miniature crystal ball]) > 0)
                     conditional += "Miniature crystal ball,";
             }
-            tempEquipment("modbonus drops items",conditional + delay());
+            tempEquipment("modbonus drops items, sea",conditional + delay());
             
             while (item_amount($item[sea lasso]) == 0)
                 monkeypaw($item[sea lasso]);
