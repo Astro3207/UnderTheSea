@@ -8,9 +8,6 @@ import UnderTheSeaGlobals.ash;
 // see the README for what each does.
 familiar chosenFamiliar = $familiar[none]; //For 
 
-// Initialized only for commands that are allowed to change equipment.
-string DropsItems;
-
 // ─── MOOD ─────────────────────────────────────────────────────────────────────
     void use_familiar(string mod){
         if (mod == "-combat"){
@@ -995,7 +992,7 @@ string DropsItems;
         if (item_amount($item[mer-kin healscroll]) < 1 || doSword())
             max = "item drop,sea";
         else
-            max = DropsItems;
+            max = "modbonus drops items";
         tempEquipment(max, "mer-kin scholar mask,mer-kin scholar tailpiece," + conditional);
         mood("itdrop");
         useMapIfAvailable();
@@ -1366,7 +1363,7 @@ string DropsItems;
                     // -100fam: without the Sword out this loop would never end.
                     if (!switchFamiliar($familiar[sword of s words]))
                         break;
-                    tempEquipment(DropsItems, if_equip($item[peridot of peril]) + baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill());
+                    tempEquipment("modbonus drops items", if_equip($item[peridot of peril]) + baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill());
                     adv($location[An octopus's garden]);
                 }
                 while (my_location() != $location[the skeleton store] && item_amount($item[wriggling flytrap pellet]) == 0){
@@ -1374,7 +1371,7 @@ string DropsItems;
                         visit_url("shop.php?whichshop=meatsmith&action=talk");
                     adv($location[The skeleton store]);
                     while(to_int(get_property("_archSpadeDigs")) < 11 && item_amount($item[wriggling flytrap pellet]) == 0){
-                        maximize(DropsItems,false);
+                        maximize("modbonus drops items",false);
                         use($item[Archaeologist's Spade]);
                         if (my_location() != $location[the skeleton store])
                         break;
@@ -1390,7 +1387,7 @@ string DropsItems;
                     string conditional;
                     if (!gotPeriled($location[An octopus's garden]))
                         conditional += if_equip($item[peridot of peril]);
-                    tempEquipment(DropsItems, baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill() + conditional);
+                    tempEquipment("modbonus drops items", baseball_equip() + bathysphere($item[toy cupid bow]) + freeKill() + conditional);
                     adv($location[An octopus's garden]);
                 }
             }
@@ -1408,7 +1405,7 @@ string DropsItems;
                         conditional += "monodent of the sea,";
                 }
 
-                tempEquipment(DropsItems, bathysphere($item[toy cupid bow]) + conditional + freeKill());
+                tempEquipment("modbonus drops items", bathysphere($item[toy cupid bow]) + conditional + freeKill());
                 if (to_int(get_property("rwbMonsterCount")) == 0)
                     mapMonster($location[An octopus's garden]);
                 adv($location[An octopus's garden]);
@@ -2032,7 +2029,7 @@ string DropsItems;
                 if (available_amount($item[Miniature crystal ball]) > 0)
                     conditional += "Miniature crystal ball,";
             }
-            tempEquipment(DropsItems,conditional + delay());
+            tempEquipment("modbonus drops items",conditional + delay());
             
             while (item_amount($item[sea lasso]) == 0)
                 monkeypaw($item[sea lasso]);
@@ -3311,7 +3308,6 @@ void main(string... args) {
     }
     if (command != "" && command != "postloop")
         abort("Unknown command \"" + command + "\" -- plain \"UnderTheSea\" runs the loop, \"UnderTheSea sim\" prints the IOTM and pull checklists, \"UnderTheSea postloop\" runs only the postloop steps. Add -keepfam to never switch familiars.");
-    DropsItems = maximize("Drops Items",false) ? "Drops Items, sea" : "item drop, sea";
     if (command == "postloop") {
         // Postloop-only mode: the finishing steps the run would have reached
         // on its own, without initialization() or any of the run itself. A
